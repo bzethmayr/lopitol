@@ -1,0 +1,62 @@
+package net.bzethmayr.lopitol.types.meta;
+
+import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.ParameterizedType;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static net.bzethmayr.lopitol.types.meta.TypeToken.reifiableFromToken;
+import static net.zethmayr.fungu.core.SuppressionConstants.CONSUMER_CHECKS;
+import static net.zethmayr.fungu.test.MatcherFactory.has;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+
+@SuppressWarnings(CONSUMER_CHECKS)
+class TypeTokenTest {
+
+    @Test
+    void typeReference_fromEmptyImpl_capturesSimpleGenerics() {
+        final TypeToken<List<String>> underTest = new TypeReference<>() {
+        };
+
+        assertThat((ParameterizedType) underTest.getType(), allOf(
+                has(ParameterizedType::getRawType, List.class),
+                has(ParameterizedType::getActualTypeArguments, arrayWithSize(1)),
+                has(t -> (Class<String>) t.getActualTypeArguments()[0], is(String.class))
+        ));
+    }
+
+    @Test
+    void typeReference_fromEmptyImpl_capturesNestedGenerics() {
+        final TypeToken<Map<String, List<String>>> underTest = new TypeReference<>() {
+        };
+
+        assertThat((ParameterizedType) underTest.getType(), allOf(
+                has(ParameterizedType::getRawType, Map.class),
+                has(ParameterizedType::getActualTypeArguments, arrayWithSize(2)),
+                has(t -> (Class<String>) t.getActualTypeArguments()[0], is(String.class)),
+                has(t -> (ParameterizedType) t.getActualTypeArguments()[1], allOf(
+                        has(ParameterizedType::getRawType, List.class),
+                        has(ParameterizedType::getActualTypeArguments, arrayWithSize(1)),
+                        has(t -> (Class<String>) t.getActualTypeArguments()[0], String.class)
+                ))
+        ));
+    }
+
+    @Test
+    void reifiableFromToken_whenTokenFromReifiable_returnsReifiable() {
+        final TypeToken<HashMap<String, ArrayList<String>>> underTest = new TypeReference<>() {
+        };
+
+        final Constructor<HashMap<String, ArrayList<String>>> ctor = assertDoesNotThrow(() ->
+                reifiableFromToken(underTest).getConstructor());
+
+        final Map<String, ArrayList<String>> reified = assertDoesNotThrow(() -> ctor.newInstance());
+     }
+}
