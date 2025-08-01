@@ -33,6 +33,18 @@ class TypeTokenTest {
     }
 
     @Test
+    void typeReferences_fromSameParameters_capturesEqualTypes() {
+        final TypeToken<List<String>> first = new TypeReference<>() {
+        };
+        final TypeToken<List<String>> second = new TypeReference<>() {
+        };
+
+        assertThat(first, is(not(second)));
+        assertThat(first.getType(), is(second.getType()));
+    }
+
+
+    @Test
     void typeReference_fromEmptyImpl_capturesNestedGenerics() {
         final TypeToken<Map<String, List<String>>> underTest = new TypeReference<>() {
         };
