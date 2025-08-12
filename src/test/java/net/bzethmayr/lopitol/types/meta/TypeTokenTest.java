@@ -11,14 +11,29 @@ import java.util.List;
 import java.util.Map;
 
 import static net.bzethmayr.lopitol.types.meta.TypeToken.reifiableFromToken;
-import static net.zethmayr.fungu.core.SuppressionConstants.CONSUMER_CHECKS;
+import static net.zethmayr.fungu.core.SuppressionConstants.LOCAL_CONVENTION;
 import static net.zethmayr.fungu.test.MatcherFactory.has;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.*;
 
-@SuppressWarnings(CONSUMER_CHECKS)
+@SuppressWarnings(LOCAL_CONVENTION)
 class TypeTokenTest {
+
+    @Test
+    void typeReference_givenUnboundedWildcardType_capturesObject() {
+        final TypeToken<?> underTest = new TypeReference<>() {
+        };
+
+        assertThat(underTest.getType(), is(Object.class));
+    }
+
+    @Test
+    void typeReference_givenNoType_throws() {
+
+        assertThat(assertThrows(IllegalArgumentException.class, () -> new TypeReference() {
+        }).getMessage(), containsString("supply type parameters"));
+    }
 
     @Test
     void typeReference_fromEmptyImpl_capturesSimpleGenerics() {
@@ -62,7 +77,7 @@ class TypeTokenTest {
     }
 
     @Test
-    void reifiableFromToken_whenTokenFromReifiable_returnsReifiable() {
+    void reifiableFromToken_whenTokenFromParameterized_returnsReifiable() {
         final TypeToken<HashMap<String, ArrayList<String>>> underTest = new TypeReference<>() {
         };
 
@@ -70,5 +85,19 @@ class TypeTokenTest {
                 reifiableFromToken(underTest).getConstructor());
 
         final Map<String, ArrayList<String>> reified = assertDoesNotThrow(() -> ctor.newInstance());
-     }
+        assertNotNull(reified);
+    }
+
+    @Test
+    void reifiableFromToken_whenTokenFromReifiable_returnsReifiable() {
+        final TypeToken<Object> underTest = new TypeReference<>() {
+        };
+
+        final Constructor<Object> ctor = assertDoesNotThrow(() ->
+                reifiableFromToken(underTest).getConstructor());
+
+        final Object result = assertDoesNotThrow(() -> ctor.newInstance());
+        assertNotNull(result);
+    }
+
 }

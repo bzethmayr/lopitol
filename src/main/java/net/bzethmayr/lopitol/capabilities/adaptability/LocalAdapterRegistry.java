@@ -1,0 +1,17 @@
+package net.bzethmayr.lopitol.capabilities.adaptability;
+
+import java.util.HashMap;
+
+/**
+ * A non-thread-safe adapter registry
+ * implemented over hashmaps.
+ */
+public class LocalAdapterRegistry extends MappingAdapterRegistry {
+    /**
+     * Creates an adapter registry
+     * without thread-safety.
+     */
+    public LocalAdapterRegistry() {
+        super(HashMap::new, HashMap::new);
+    }
+}

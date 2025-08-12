@@ -8,6 +8,7 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 /**
  * This functionality should be extracted downwards to libraries.
+ * <!--TODO also, this annotation -->
  */
 @Retention(SOURCE)
 @Target({PACKAGE, TYPE, METHOD})

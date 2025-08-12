@@ -1,0 +1,20 @@
+package net.bzethmayr.lopitol.capabilities.adaptability;
+
+import net.bzethmayr.lopitol.declarations.StealMe;
+
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * An adapter registry implemented
+ * over concurrent maps.
+ */
+@StealMe
+public class ConcurrentAdapterRegistry extends MappingAdapterRegistry {
+    /**
+     * Creates a new registry
+     * over concurrent maps.
+     */
+    public ConcurrentAdapterRegistry() {
+        super(ConcurrentHashMap::new, ConcurrentHashMap::new);
+    }
+}

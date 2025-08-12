@@ -1,0 +1,159 @@
+package net.bzethmayr.lopitol.capabilities.adaptability;
+
+import net.bzethmayr.lopitol.types.meta.TypeToken;
+import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
+import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
+import static net.bzethmayr.lopitol.capabilities.adaptability.StaticallyRegisteringAdaptable.getAdapterRegistry;
+import static net.zethmayr.fungu.test.MatcherFactory.has;
+import static net.zethmayr.fungu.test.TestConstants.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class StaticallyRegisteringAdaptableTest {
+
+    private static class TestRoot extends StaticallyRegisteringAdaptable<TestRoot> {
+        static {
+            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.unary(x -> "/"));
+        }
+
+        private enum Roots {
+            ONLY {
+                private final AtomicReference<TestRoot> lazy = new AtomicReference<>();
+
+                TestRoot get() {
+                    return lazy.updateAndGet(r -> r == null ? new TestRoot() : r);
+                }
+            };
+            abstract TestRoot get();
+        }
+
+        public static TestRoot getRoot() {
+            return Roots.ONLY.get();
+        }
+    }
+
+    private static class TestTrunk extends StaticallyRegisteringAdaptable<TestTrunk> {
+        private static final Map<String, TestTrunk> NAMED_TRUNKS = new HashMap<>();
+        static {
+            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class, rebinds(nary((TestRoot s, Object[] a) ->
+                    NAMED_TRUNKS.computeIfAbsent((String) a[0], TestTrunk::new), String.class), rejectMissingArguments()));
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, x -> TestRoot.getRoot());
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class, t -> TestRoot.getRoot().adaptTo(String.class) +  t.name);
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, new TypeReference<List<String>>() {
+                }, t -> List.of(TestRoot.getRoot().adaptTo(String.class), t.name));
+        }
+        private final String name;
+        private TestTrunk(final String name) {
+            this.name = name;
+        }
+    }
+
+    @Test
+    void adaptTo_fromRoot_toString_returnsRootSymbol() {
+        final TestRoot underTest = TestRoot.getRoot();
+
+        assertThat(underTest.adaptTo(String.class), is("/"));
+    }
+
+    @Test
+    void adaptTo_fromRoot_toTrunk_givenName_returnsNamedTrunk() {
+        final TestRoot underTest = TestRoot.getRoot();
+
+        final TestTrunk result = underTest.adaptTo(TestTrunk.class, EXPECTED);
+
+        assertThat(result, allOf(
+                instanceOf(TestTrunk.class),
+                has(t -> t.name, EXPECTED),
+                has(t -> t.adaptTo(String.class), "/" + EXPECTED)
+        ));
+    }
+
+    @Test
+    void adaptTo_fromTrunk_toRoot_returnsRoot() {
+        final TestTrunk underTest = new TestTrunk(EXPECTED);
+
+        final TestRoot result = underTest.adaptTo(TestRoot.class);
+
+        assertThat(result, sameInstance(TestRoot.getRoot()));
+    }
+
+    @Test
+    void adaptTo_fromRoot_toTrunk_givenNothing_whenChecked_throwsIae() {
+        final TestRoot underTest = TestRoot.getRoot();
+
+        assertThrows(IllegalArgumentException.class, () -> underTest.adaptTo(TestTrunk.class));
+    }
+
+    @Test
+    void adaptTo_fromRoot_toTrunk_givenObject_whenChecked_throwsIae() {
+        final TestRoot underTest = TestRoot.getRoot();
+
+        assertThrows(IllegalArgumentException.class, () -> underTest.adaptTo(TestTrunk.class, NOT_EVEN_WRONG));
+    }
+
+    @Test
+    void adaptTo_fromTrunk_toStringList_returnsList() {
+        final TestTrunk underTest = new TestTrunk(EXPECTED);
+
+        final List<String> names = underTest.adaptTo(new TypeReference<List<String>>() {
+        });
+        assertThat(names, contains("/", EXPECTED));
+    }
+
+    private static class TestParameterized<T> extends ParameterizedStaticallyRegisteringAdaptable<T, TestParameterized<T>> {
+        private final TypeToken<TestParameterized<T>> valueType;
+        private final T value;
+
+        TestParameterized(final TypeToken<TestParameterized<T>> valueType, final T value) {
+            this.valueType = valueType;
+            this.value = value;
+        }
+
+        public T getValue() {
+            return value;
+        }
+
+        @Override
+        public TypeToken<TestParameterized<T>> getTypeToken() {
+            return valueType;
+        }
+    }
+
+    @Test
+    void adaptTo_fromParameterized_toConcrete_adaptsOnlyFromSameParameterization() {
+        getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class, Adaptable.unary(TestParameterized::getValue));
+        final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {}, EXPECTED);
+        final TestParameterized<List<String>> nonworking = new TestParameterized<>(new TypeReference<>() {
+        }, List.of(UNEXPECTED));
+
+        assertThat(working.adaptTo(String.class), is(EXPECTED));
+        assertThat(nonworking.adaptTo(String.class), nullValue());
+        assertThat(working.adaptTo(new TypeReference<String>() {}), is(EXPECTED));
+    }
+
+    @Test
+    void adaptTo_fromParameterized_toParameterized_adaptsOnlyForMatchingParameters() {
+        getAdapterRegistry().registerAdaptation(
+                new TypeReference<TestParameterized<Collection<String>>>() {},
+                new TypeReference<>() {},
+                s -> new TestParameterized<>(
+                        new TypeReference<>() {}, String.join(",", s.getValue())
+                )
+        );
+        final TestParameterized<Collection<String>> source = new TestParameterized<>(new TypeReference<>(){}, List.of("1", "2", "3"));
+
+        final TestParameterized<String> result = source.adaptTo(new TypeReference<>() {});
+
+        assertThat(result.getValue(), is("1,2,3"));
+    }
+}
