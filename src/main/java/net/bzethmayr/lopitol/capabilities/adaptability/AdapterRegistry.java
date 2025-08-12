@@ -6,35 +6,13 @@ import net.bzethmayr.lopitol.types.meta.TypeToken;
 
 import java.util.Optional;
 
-import static net.zethmayr.fungu.core.SuppressionConstants.LOCAL_CONVENTION;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
+import static net.zethmayr.fungu.core.SuppressionConstants.ACTUALLY_CHECKED;
 
 /**
  * Type-safe interface for adapter registries.
  */
 public interface AdapterRegistry {
-
-    /**
-     * Looks up and performs an adaptation, as applicable.
-     * The registry may supply parameterization and around advice by manipulating the {@link Adaptation}.
-     * @param source the existing source instance
-     * @param registry the relevant registry
-     * @param target the desired target type
-     * @param arguments any relevant arguments
-     * @return the result of adaptation, possibly null
-     * @param <A> the source class (erased)
-     * @param <R> the target type (captured)
-     * @throws IllegalArgumentException if the arguments do not allow the adaptation.
-     */
-    @SuppressWarnings(LOCAL_CONVENTION)
-    static <A extends Adaptable<A>, R> R adaptRegistered(
-            A source, AdapterRegistry registry, TypeToken<R> target, Object... arguments
-    ) {
-        return Optional.of(registry)
-                .map(r ->
-                        (Adaptation<A, R>) r.findAdaptation(source.getClass(), target, arguments))
-                .map(a -> a.apply(source, arguments))
-                .orElse(null);
-    }
 
     /**
      * Looks up and performs an adaptation, as applicable.
@@ -64,15 +42,16 @@ public interface AdapterRegistry {
      * The registry may supply parameterization and around advice by manipulating the {@link Adaptation}.
      * @param source the existing source instance
      * @param registry the relevant registry
-     * @param target the desired target class
+     * @param target the desired target type
      * @param arguments any relevant arguments
      * @return the result of adaptation, possibly null
-     * @param <A> the source class (erased)
-     * @param <R> the target class (erased)
+     * @param <A> the source type (erased)
+     * @param <R> the target type (captured)
+     * @throws IllegalArgumentException if the arguments do not allow the adaptation.
      */
-    @SuppressWarnings(LOCAL_CONVENTION)
+    @SuppressWarnings(ACTUALLY_CHECKED)
     static <A extends Adaptable<A>, R> R adaptRegistered(
-            A source, AdapterRegistry registry, Class<R> target, Object... arguments
+            A source, AdapterRegistry registry, TypeToken<R> target, Object... arguments
     ) {
         return Optional.of(registry)
                 .map(r ->
@@ -81,26 +60,6 @@ public interface AdapterRegistry {
                 .orElse(null);
     }
 
-    /**
-     * Looks up and performs an adaptation, as applicable.
-     * The registry may supply parameterization and around advice by manipulating the {@link Adaptation}.
-     * @param source the existing source instance
-     * @param registry the relevant registry
-     * @param target the desired target class
-     * @param arguments any relevant arguments
-     * @return the result of adaptation, possibly null
-     * @param <A> the source type (captured)
-     * @param <R> the target class (erased)
-     */
-    static <A extends Adaptable<A>, R> R adaptRegistered(
-            TypeToken<A> sourceType, A source, AdapterRegistry registry, Class<R> target, Object... arguments
-    ) {
-        return Optional.of(registry)
-                .map(r ->
-                        (Adaptation<A, R>) r.findAdaptation(sourceType, target, arguments))
-                .map(a -> a.apply(source, arguments))
-                .orElse(null);
-    }
 
     /**
      * Registers an adaptation from the source type {@code <A>} to the target type {@code <R>}.
@@ -125,8 +84,10 @@ public interface AdapterRegistry {
      * @param <A> the source class (erased)
      * @param <R> the target type (captured)
      */
-    <A extends Adaptable<A>, R> void registerAdaptation(
-            Class<A> source, TypeToken<R> target, Adaptation<A, R> adapts);
+    default <A extends Adaptable<A>, R> void registerAdaptation(
+            Class<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
+        registerAdaptation(TypeToken.from(source), target, adapts);
+    }
 
     /**
      * Registers an adaptation from the source type {@code <A>} to the target class {@code R}.
@@ -137,8 +98,10 @@ public interface AdapterRegistry {
      * @param <A> the source type (captured)
      * @param <R> the target class (erased)
      */
-    <A extends Adaptable<A>, R> void registerAdaptation(
-            TypeToken<A> source, Class<R> target, Adaptation<A, R> adapts);
+    default <A extends Adaptable<A>, R> void registerAdaptation(
+            TypeToken<A> source, Class<R> target, Adaptation<A, R> adapts) {
+        registerAdaptation(source, TypeToken.from(target), adapts);
+    }
 
     /**
      * Registers an adaptation from the source class {@code A} to the target class {@code R}.
@@ -149,8 +112,10 @@ public interface AdapterRegistry {
      * @param <A> the source class (erased)
      * @param <R> the target class (erased)
      */
-    <A extends Adaptable<A>, R> void registerAdaptation(
-            Class<A> source, Class<R> target, Adaptation<A, R> adapts);
+    default <A extends Adaptable<A>, R> void registerAdaptation(
+            Class<A> source, Class<R> target, Adaptation<A, R> adapts) {
+        registerAdaptation(TypeToken.from(source), TypeToken.from(target), adapts);
+    }
 
     /**
      * Registers an adaptation from the source type {@code <A>} to the target type {@code <R>}.
@@ -164,7 +129,7 @@ public interface AdapterRegistry {
      */
     default <A extends Adaptable<A>, R> void registerAdaptation(
             final TypeToken<A> source, final TypeToken<R> target, final BoundAdaptation<A, R> adapts) {
-        registerAdaptation(source, target, Adaptable.unary(adapts));
+        registerAdaptation(source, target, nary(adapts));
     }
 
     /**
@@ -179,7 +144,7 @@ public interface AdapterRegistry {
      */
     default <A extends Adaptable<A>, R> void registerAdaptation(
             final Class<A> source, final TypeToken<R> target, final BoundAdaptation<A, R> adapts) {
-        registerAdaptation(source, target, Adaptable.unary(adapts));
+        registerAdaptation(source, target, nary(adapts));
     }
 
     /**
@@ -193,7 +158,7 @@ public interface AdapterRegistry {
      */
     default <A extends Adaptable<A>, R> void registerAdaptation(
             final TypeToken<A> source, final Class<R> target, final BoundAdaptation<A, R> adapts) {
-        registerAdaptation(source, target, Adaptable.unary(adapts));
+        registerAdaptation(source, target, nary(adapts));
     }
 
     /**
@@ -207,7 +172,7 @@ public interface AdapterRegistry {
      */
     default <A extends Adaptable<A>, R> void registerAdaptation(
             final Class<A> source, final Class<R> target, final BoundAdaptation<A, R> adapts) {
-        registerAdaptation(source, target, Adaptable.unary(adapts));
+        registerAdaptation(source, target, nary(adapts));
     }
 
     /**
@@ -234,9 +199,11 @@ public interface AdapterRegistry {
      * @param <R> the target type (captured)
      * @throws IllegalArgumentException if the arguments do not allow the adaptation.
      */
-    <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(
+    default <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(
             Class<A> source, TypeToken<R> target, Object... arguments
-    );
+    ) {
+        return findAdaptation(TypeToken.from(source), target, arguments);
+    }
 
     /**
      * Looks up any adaptation from the source type {@code <A>} to the target class {@code R}.
@@ -248,9 +215,11 @@ public interface AdapterRegistry {
      * @param <R> the target class (erased)
      * @throws IllegalArgumentException if the arguments do not allow the adaptation.
      */
-    <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(
+    default <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(
             TypeToken<A> source, Class<R> target, Object... arguments
-    );
+    ) {
+        return findAdaptation(source, TypeToken.from(target), arguments);
+    }
 
     /**
      * Looks up any adaptation from the source class {@code A} to the target class {@code R}.
@@ -262,7 +231,9 @@ public interface AdapterRegistry {
      * @param <R> the target type (captured)
      * @throws IllegalArgumentException if the arguments do not allow the adaptation.
      */
-    <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(
+    default <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(
             Class<A> source, Class<R> target, Object... arguments
-    );
+    ) {
+        return findAdaptation(TypeToken.from(source), TypeToken.from(target), arguments);
+    }
 }

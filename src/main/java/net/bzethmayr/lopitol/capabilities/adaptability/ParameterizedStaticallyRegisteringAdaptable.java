@@ -15,18 +15,8 @@ import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
  * @param <A> lookup parameters
  * @see StaticallyRegisteringAdaptable
  */
-public abstract class ParameterizedStaticallyRegisteringAdaptable<P, A extends ParameterizedStaticallyRegisteringAdaptable<P, A>> extends StaticallyRegisteringAdaptable<A> implements ParameterizedAdaptable<P, A> {
-
-    /**
-     * {@inheritDoc}
-     * <p>
-     * Uses the static registry from {@link #getAdapterRegistry()}
-     */
-    @Override
-    @SuppressWarnings(CHECK_ASSURED)
-    public <R> R adaptTo(final Class<R> target, final Object... arguments) {
-        return adaptRegistered(getTypeToken(), (A) this, getAdapterRegistry(), target, arguments);
-    }
+public abstract class ParameterizedStaticallyRegisteringAdaptable<P, A extends ParameterizedStaticallyRegisteringAdaptable<P, A>>
+        extends StaticallyRegisteringAdaptable<A> implements ParameterizedAdaptable<P, A> {
 
     /**
      * {@inheritDoc}

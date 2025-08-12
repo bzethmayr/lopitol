@@ -8,8 +8,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.AdapterRegistry.adaptRegistered;
-import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
-import static net.zethmayr.fungu.core.SupplierFactory.from;
+import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.loudlyCheckTypes;
 import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
 import static net.zethmayr.fungu.throwing.ResultFactory.evaluateThrowing;
 
@@ -45,41 +44,9 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
 
         /**
          * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
          */
         @Override
         public <A extends Adaptable<A>, R> void registerAdaptation(TypeToken<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
-            held.registerAdaptation(source, target, adapts);
-        }
-
-        /**
-         * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
-         */
-        @Override
-        public <A extends Adaptable<A>, R> void registerAdaptation(Class<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
-            held.registerAdaptation(source, target, adapts);
-        }
-
-        /**
-         * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
-         */
-        @Override
-        public <A extends Adaptable<A>, R> void registerAdaptation(TypeToken<A> source, Class<R> target, Adaptation<A, R> adapts) {
-            held.registerAdaptation(source, target, adapts);
-        }
-
-        /**
-         * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
-         */
-        @Override
-        public <A extends Adaptable<A>, R> void registerAdaptation(Class<A> source, Class<R> target, Adaptation<A, R> adapts) {
             held.registerAdaptation(source, target, adapts);
         }
 
@@ -103,52 +70,11 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
 
         /**
          * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
          */
         @Override
         public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(TypeToken<A> source, TypeToken<R> target, Object... arguments) {
             return checkAndFindAdaptation(
                     () -> TypeToken.reifiableFromToken(target),
-                    () -> held.findAdaptation(source, target, arguments)
-            );
-        }
-
-        /**
-         * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
-         */
-        @Override
-        public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(Class<A> source, TypeToken<R> target, Object... arguments) {
-            return checkAndFindAdaptation(
-                    () -> TypeToken.reifiableFromToken(target),
-                    () -> held.findAdaptation(source, target, arguments)
-            );
-        }
-
-        /**
-         * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
-         */
-        @Override
-        public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(TypeToken<A> source, Class<R> target, Object... arguments) {
-            return checkAndFindAdaptation(
-                    from(target),
-                    () -> held.findAdaptation(source, target, arguments)
-            );
-        }
-
-        /**
-         * {@inheritDoc}
-         * <p>
-         * Delegated at interface level because this implementation cannot extend a base class.
-         */
-        @Override
-        public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(Class<A> source, Class<R> target, Object... arguments) {
-            return checkAndFindAdaptation(
-                    from(target),
                     () -> held.findAdaptation(source, target, arguments)
             );
         }
@@ -160,17 +86,6 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
      */
     public static AdapterRegistry getAdapterRegistry() {
         return Implementation.ONLY;
-    }
-
-    /**
-     * {@inheritDoc}
-     * <p>
-     * Uses the static registry from {@link #getAdapterRegistry()}
-     */
-    @Override
-    @SuppressWarnings(CHECK_ASSURED)
-    public <R> R adaptTo(final Class<R> target, final Object... arguments) {
-        return adaptRegistered((A) this, getAdapterRegistry(), target, arguments);
     }
 
     /**

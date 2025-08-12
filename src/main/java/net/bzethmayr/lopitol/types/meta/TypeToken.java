@@ -5,6 +5,7 @@ import java.lang.reflect.Type;
 
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
+import static net.zethmayr.fungu.core.SuppressionConstants.SPECIFICATION;
 
 /**
  * Describes "super" type tokens.
@@ -36,6 +37,14 @@ public interface TypeToken<T> {
         return captured instanceof Class<?>
                 ? (Class<T>) captured
                 : (Class<T>) ((ParameterizedType) captured).getRawType();
+    }
+
+    static <T> TypeToken<T> from(final Class<T> erased) {
+        return () -> erased;
+    }
+
+    static <T> TypeToken<T> from(final Type specific) {
+        return () -> specific;
     }
 
     /**

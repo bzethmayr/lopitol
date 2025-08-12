@@ -27,17 +27,6 @@ public interface DynamicallyRegisteringAdaptable<A extends DynamicallyRegisterin
      */
     @Override
     @SuppressWarnings(CHECK_ASSURED)
-    default <R> R adaptTo(final Class<R> target, final Object... arguments) {
-        return adaptRegistered((A) this, getAdapterRegistry(), target, arguments);
-    }
-
-    /**
-     * {@inheritDoc}
-     * <p>
-     * Available adaptations are based on the injected registry.
-     */
-    @Override
-    @SuppressWarnings(CHECK_ASSURED)
     default <R> R adaptTo(final TypeToken<R> target, final Object... arguments) {
         return adaptRegistered((A) this, getAdapterRegistry(), target, arguments);
     }

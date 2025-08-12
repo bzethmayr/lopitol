@@ -89,7 +89,7 @@ class ConcurrentAdapterRegistryTest {
     void findAdaptation_givenSourceTokens_onlyFindsByTokens() {
         underTest.registerAdaptation(new TypeReference<TestGeneric<Set<String>>>() {
         }, new TypeReference<Map<String, TestTrunk>>() { // eliding the target type reduces clarity here
-        }, Adaptable.unary(g ->
+        }, Adaptable.nary(g ->
                 g.value().stream().collect(Collectors.toMap(s -> s, s -> new TestTrunk(underTest, s)))));
         final TestGeneric<Set<String>> sourceInstance = new TestGeneric<>(
                 new TypeReference<>() {

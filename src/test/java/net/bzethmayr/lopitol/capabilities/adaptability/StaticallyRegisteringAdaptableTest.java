@@ -23,7 +23,7 @@ public class StaticallyRegisteringAdaptableTest {
 
     private static class TestRoot extends StaticallyRegisteringAdaptable<TestRoot> {
         static {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.unary(x -> "/"));
+            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.nary(x -> "/"));
         }
 
         private enum Roots {
@@ -131,7 +131,7 @@ public class StaticallyRegisteringAdaptableTest {
 
     @Test
     void adaptTo_fromParameterized_toConcrete_adaptsOnlyFromSameParameterization() {
-        getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class, Adaptable.unary(TestParameterized::getValue));
+        getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class, Adaptable.nary(TestParameterized::getValue));
         final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {}, EXPECTED);
         final TestParameterized<List<String>> nonworking = new TestParameterized<>(new TypeReference<>() {
         }, List.of(UNEXPECTED));

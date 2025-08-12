@@ -25,14 +25,4 @@ public interface ParameterizedDynamicallyRegisteringAdaptable<T, A extends Param
     default <R> R adaptTo(final TypeToken<R> target, final Object... arguments) {
         return adaptRegistered(getTypeToken(), (A) this, getAdapterRegistry(), target, arguments);
     }
-
-    /**
-     * {@inheritDoc}
-     * Uses adaptations specific to own type parameterization.
-     */
-    @Override
-    @SuppressWarnings(CHECK_ASSURED)
-    default <R> R adaptTo(final Class<R> target, final Object... arguments) {
-        return adaptRegistered(getTypeToken(), (A) this, getAdapterRegistry(), target, arguments);
-    }
 }

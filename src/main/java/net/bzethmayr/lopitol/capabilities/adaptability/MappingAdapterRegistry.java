@@ -1,17 +1,18 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
+import net.bzethmayr.lopitol.types.meta.TypeToken;
 
 import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import static net.zethmayr.fungu.core.SuppressionConstants.LOCAL_CONVENTION;
+import static net.zethmayr.fungu.core.SuppressionConstants.ACTUALLY_CHECKED;
 
 /**
  * An adapter registry implemented over a two-level map by {@link Type}.
  */
-public class MappingAdapterRegistry extends AdapterRegistryBase {
+public class MappingAdapterRegistry implements AdapterRegistry {
 
     private final Map<Type, Map<Type, Adaptation<?, ?>>> adapters;
     private final Supplier<Map<Type, Adaptation<?, ?>>> branchCtor;
@@ -36,19 +37,19 @@ public class MappingAdapterRegistry extends AdapterRegistryBase {
      * {@inheritDoc}
      */
     @Override
-    protected <A extends Adaptable<A>, R> void registerTypeAdaptation(Type source, Type target, Adaptation<A, R> adapts) {
-        adapters.computeIfAbsent(source, k -> branchCtor.get())
-                .putIfAbsent(target, adapts);
+    public <A extends Adaptable<A>, R> void registerAdaptation(TypeToken<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
+        adapters.computeIfAbsent(source.getType(), k -> branchCtor.get())
+                .putIfAbsent(target.getType(), adapts);
 
     }
 
     /**
      * {@inheritDoc}
      */
-    @SuppressWarnings(LOCAL_CONVENTION)
+    @SuppressWarnings(ACTUALLY_CHECKED)
     @Override
-    protected <A extends Adaptable<A>, R> Adaptation<A, R> findTypeAdaptation(Type source, Type target, Object... arguments) {
-        return (Adaptation<A, R>) adapters.getOrDefault(source, emptyBranch)
-                .getOrDefault(target, null);
+    public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(TypeToken<A> source, TypeToken<R> target, Object... arguments) {
+        return (Adaptation<A, R>) adapters.getOrDefault(source.getType(), emptyBranch)
+                .getOrDefault(target.getType(), null);
     }
 }

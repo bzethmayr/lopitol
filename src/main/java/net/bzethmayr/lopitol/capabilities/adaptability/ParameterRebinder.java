@@ -17,7 +17,6 @@ import static java.lang.Math.min;
 import static java.util.Arrays.stream;
 import static java.util.Collections.unmodifiableMap;
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.unary;
 import static net.zethmayr.fungu.CoalescenceHelper.defaultUnless;
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.core.TypeHelper.allows;
@@ -83,7 +82,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
     }
 
     /**
-     * Returns an adaptable wrapper that provides custom rebinding for a specific adaptation.
+     * Returns an adaptable wrapper that provides custom late rebinding for a specific adaptation.
      * @param base the adaptation to bind arguments for.
      * @param rebinders ways to bind arguments.
      * @return an adaptation with rebinding as around advice.
@@ -93,7 +92,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
     static <A extends Adaptable<A>, R> Adaptation<A, R> rebinds(
             final Adaptation<A, R> base, ParameterRebinder... rebinders
     ) {
-        if (base == null) return unary(x -> null);
+        if (base == null) return Adaptable.nary(x -> null);
 
         final Class<?>[] typeSafety = base.getParameterTypes();
         return nary(

@@ -13,9 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.unary;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
-import static net.bzethmayr.lopitol.capabilities.adaptability.RebindingAdapterRegistry.*;
 import static net.zethmayr.fungu.CoalescenceHelper.coalesced;
 import static net.zethmayr.fungu.UponHelper.with;
 import static net.zethmayr.fungu.test.MatcherFactory.has;
@@ -35,7 +34,7 @@ class RebindingAdapterRegistryTest {
 
         @Override
         public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, unary(x -> "/"));
+            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.nary(x -> "/"));
         }
     }
 
@@ -275,7 +274,7 @@ class RebindingAdapterRegistryTest {
     private void setUpUnderTestAlaCarte() {
         underTest = new LocalAdapterRegistry();
         final ParameterRebinder noExtras = rejectExcessArguments();
-        underTest.registerAdaptation(TestRoot.class, String.class, rebinds(unary((TestRoot x) -> "/"), noExtras));
+        underTest.registerAdaptation(TestRoot.class, String.class, rebinds(Adaptable.nary((TestRoot x) -> "/"), noExtras));
         final ClassContext context = simpleContext(HashMap::new);
         context.setIntoContext(AdapterRegistry.class, underTest);
         final ParameterRebinder contextBinder = bindFromContextClasses(context);
@@ -285,7 +284,7 @@ class RebindingAdapterRegistryTest {
                         enclosedTrunks.computeIfAbsent((String) a[1], k ->
                                 new TestTrunk((AdapterRegistry) a[0], k)), AdapterRegistry.class, String.class),
                 contextBinder, noNulls));
-        underTest.registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, rebinds(unary((TestRoot s) ->
+        underTest.registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, rebinds(Adaptable.nary((TestRoot s) ->
                 enclosedTrunks.keySet()), noExtras));
         underTest.registerAdaptation(TestTrunk.class, TestRoot.class, rebinds(nary(((TestTrunk x, Object[] a) ->
                 (TestRoot) a[0]), TestRoot.class), contextBinder));

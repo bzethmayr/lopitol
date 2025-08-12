@@ -19,13 +19,15 @@ public interface Adaptable<A extends Adaptable<A>> {
      * if possible.
      * When no such adaptation exists, returns null.
      * If the adaptation requires arguments, they must be provided.
+     * By default, delegates to {@link #adaptTo(TypeToken, Object...)}.
+     * @see #adaptTo(TypeToken, Object...)
      * @param target the type to adapt to
      * @param adaptArgs any required arguments
      * @return the result of adaptation.
      * @param <T> the target type
      */
     default <T> T adaptTo(final Class<T> target, final Object... adaptArgs) {
-        return null;
+        return adaptTo(TypeToken.from(target), adaptArgs);
     }
 
     /**
@@ -33,6 +35,7 @@ public interface Adaptable<A extends Adaptable<A>> {
      * if possible.
      * When no such adaptation exists, returns null.
      * If the adaptation requires arguments, they must be provided.
+     * @implSpec Implementations must override at least this method.
      * @param target the type to adapt to
      * @param adaptArgs any required arguments
      * @return the result of adaptation.
@@ -59,7 +62,7 @@ public interface Adaptable<A extends Adaptable<A>> {
      * @param <T> the source type adapted from
      * @param <R> the target type adapted to
      */
-    static <T extends Adaptable<T>, R> Adaptation<T, R> unary(
+    static <T extends Adaptable<T>, R> Adaptation<T, R> nary(
             final BoundAdaptation<T, R> adapts
     ) {
         return new Adaptation<>() {
