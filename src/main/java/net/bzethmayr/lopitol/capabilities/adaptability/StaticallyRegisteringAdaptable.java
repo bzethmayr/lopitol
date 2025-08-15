@@ -31,16 +31,24 @@ import static net.zethmayr.fungu.throwing.ResultFactory.evaluateThrowing;
 @StealMe
 public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegisteringAdaptable<S>> implements Adaptable<S> {
 
-    private enum Implementation implements Adaptable<Implementation>, AdapterRegistry<Implementation> {
+    private enum Implementation implements DynamicallyRegisteringAdaptable<Implementation>, AdapterRegistry<Implementation> {
         /**
          * Initial binding here is minimal safety-checks only.
          */
-        ONLY(new RebindingAdapterRegistry<>(new ConcurrentAdapterRegistry(), loudlyCheckTypes()));
+        ONLY(new RebindingAdapterRegistry(new ConcurrentAdapterRegistry(), loudlyCheckTypes()));
 
+        @SuppressWarnings(CHECK_ASSURED)
         Implementation(final AdapterRegistry<?> hold) {
             this.held = hold;
+            registerAdaptation((Class<Implementation>)this.getClass(), ListsAdapterRegistry.class, s ->
+                    held.adaptTo(ListsAdapterRegistry.class));
         }
         final AdapterRegistry<?> held;
+
+        @Override
+        public AdapterRegistry<?> getAdapterRegistry() {
+            return this;
+        }
 
         /**
          * {@inheritDoc}

@@ -1,7 +1,5 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
-import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 
 import java.lang.reflect.Type;
@@ -11,7 +9,9 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import static java.util.stream.Collectors.toSet;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.noArgs;
 import static net.zethmayr.fungu.core.SuppressionConstants.ACTUALLY_CHECKED;
+import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
 
 /**
  * An adapter registry implemented over a two-level map by {@link Type}.
@@ -35,7 +35,7 @@ public class MappingAdapterRegistry<R extends MappingAdapterRegistry<R>> impleme
         this.adapters = rootCtor.get();
         this.branchCtor = branchCtor;
         emptyBranch = branchCtor.get();
-        this.registerAdaptation((Class<R>) this.getClass(), ListsAdapterRegistry.class, nary(s -> this));
+        this.registerSelfAdaptation(ListsAdapterRegistry.class, noArgs(s -> this));
     }
 
     /**

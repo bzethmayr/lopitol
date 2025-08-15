@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
 import static net.zethmayr.fungu.CoalescenceHelper.coalesced;
 import static net.zethmayr.fungu.UponHelper.with;
@@ -33,7 +33,7 @@ class RebindingAdapterRegistryTest {
 
         @Override
         public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.nary(x -> "/"));
+            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
         }
     }
 
@@ -46,14 +46,14 @@ class RebindingAdapterRegistryTest {
 
         @Override
         public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class, nary((s, a) ->
+            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class, hasArgs((s, a) ->
                             NAMED_TRUNKS.computeIfAbsent((String) a[1], k -> new TestTrunk((AdapterRegistry<?>) a[0], k)),
                     AdapterRegistry.class, String.class)); // assumes registry injection and string provision
             getAdapterRegistry().registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, s -> NAMED_TRUNKS.keySet());
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, nary((x, a) ->
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, hasArgs((x, a) ->
                         (TestRoot) a[0],
                     TestRoot.class)); // assumes injection from context
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class, nary(
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class, hasArgs(
                     (s, a) ->
                             ((TestRoot) a[0]).adaptTo(String.class) + s.name(),
                     TestRoot.class // assumes injection from context
@@ -71,7 +71,7 @@ class RebindingAdapterRegistryTest {
 
         @Override
         public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, TestSynonym.class, nary((s, a) -> {
+            getAdapterRegistry().registerAdaptation(TestRoot.class, TestSynonym.class, hasArgs((s, a) -> {
                 final String term = (String)a[1];
                 final String synonym = (String)a[2];
                 return coalesced(
@@ -95,7 +95,7 @@ class RebindingAdapterRegistryTest {
     @BeforeEach
     void setUpUnderTest() {
         contextValues = simpleContext(ConcurrentHashMap::new);
-        underTest = new RebindingAdapterRegistry<>(
+        underTest = new RebindingAdapterRegistry(
                 new ConcurrentAdapterRegistry(),
                 rejectExcessArguments(),
                 bindFromContextClasses(contextValues),
@@ -115,6 +115,14 @@ class RebindingAdapterRegistryTest {
         registeringTrunk.registerAdaptations();
         final TestSynonym registeringSynonym = new TestSynonym(underTest, null, null);
         registeringSynonym.registerAdaptations();
+    }
+
+    @Test
+    void adaptTo_fromRegistry_toLists_returnsLists() {
+
+        final ListsAdapterRegistry lists = underTest.adaptTo(ListsAdapterRegistry.class);
+
+        assertThat(lists.getTargetsFrom(TestRoot.class), hasSize(4));
     }
 
     @Test
@@ -191,7 +199,6 @@ class RebindingAdapterRegistryTest {
         assertThat(result.adaptTo(String.class), is("/" + NULL_STRING));
     }
 
-
     void setUpUnderTestDifferently() {
         /*
          * Whether or not this choice is safe depends strongly on application structure,
@@ -200,9 +207,10 @@ class RebindingAdapterRegistryTest {
         contextValues = simpleContext(HashMap::new);
         /*
          * This is not a realistic way to initialize a registry for an application.
-         * In particular, null-filling arguments is not actually useful here.
+         * In particular, since it is happening after binding,
+         * null-filling the arguments is not actually useful here.
          */
-        underTest = new RebindingAdapterRegistry<>(new LocalAdapterRegistry(),
+        underTest = new RebindingAdapterRegistry(new LocalAdapterRegistry(),
                 rejectExcessArguments(),
                 nullFillMissingArguments(), // for demonstration / coverage
                 bindFromContextClasses(contextValues),
@@ -267,23 +275,23 @@ class RebindingAdapterRegistryTest {
     private void setUpUnderTestAlaCarte() {
         underTest = new LocalAdapterRegistry();
         final ParameterRebinder noExtras = rejectExcessArguments();
-        underTest.registerAdaptation(TestRoot.class, String.class, rebinds(Adaptable.nary((TestRoot x) -> "/"), noExtras));
+        underTest.registerAdaptation(TestRoot.class, String.class, rebinds(Adaptable.noArgs((TestRoot x) -> "/"), noExtras));
         final ClassContext context = simpleContext(HashMap::new);
         context.setIntoContext(AdapterRegistry.class, underTest);
         final ParameterRebinder contextBinder = bindFromContextClasses(context);
         final Map<String, TestTrunk> enclosedTrunks = new HashMap<>();
         final ParameterRebinder noNulls = rejectNullArguments();
-        underTest.registerAdaptation(TestRoot.class, TestTrunk.class, rebinds(nary((TestRoot s, Object[] a) ->
+        underTest.registerAdaptation(TestRoot.class, TestTrunk.class, rebinds(hasArgs((TestRoot s, Object[] a) ->
                         enclosedTrunks.computeIfAbsent((String) a[1], k ->
                                 new TestTrunk((AdapterRegistry<?>) a[0], k)), AdapterRegistry.class, String.class),
                 contextBinder, noNulls));
-        underTest.registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, rebinds(Adaptable.nary((TestRoot s) ->
+        underTest.registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, rebinds(Adaptable.noArgs((TestRoot s) ->
                 enclosedTrunks.keySet()), noExtras));
-        underTest.registerAdaptation(TestTrunk.class, TestRoot.class, rebinds(nary(((TestTrunk x, Object[] a) ->
+        underTest.registerAdaptation(TestTrunk.class, TestRoot.class, rebinds(hasArgs(((TestTrunk x, Object[] a) ->
                 (TestRoot) a[0]), TestRoot.class), contextBinder));
         root = new TestRoot(underTest);
         contextValues.setIntoContext(TestRoot.class, root);
-        underTest.registerAdaptation(TestTrunk.class, String.class, rebinds(nary(((TestTrunk s, Object[] a) ->
+        underTest.registerAdaptation(TestTrunk.class, String.class, rebinds(hasArgs(((TestTrunk s, Object[] a) ->
                 ((TestRoot) a[0]).adaptTo(String.class) + s.name()), TestRoot.class), contextBinder));
     }
 

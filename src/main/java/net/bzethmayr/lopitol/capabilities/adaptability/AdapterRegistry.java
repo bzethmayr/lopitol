@@ -4,11 +4,13 @@ import net.bzethmayr.lopitol.types.meta.TypeToken;
 
 import java.util.Optional;
 
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
 import static net.zethmayr.fungu.core.SuppressionConstants.ACTUALLY_CHECKED;
 
 /**
  * Type-safe interface for adapter registries.
+ * <p>
+ * Note that {@link IllegalArgumentException}, where specified here,
+ * is checked for on an ala-carte basis. Implementations should note deviations.
  */
 public interface AdapterRegistry<R extends AdapterRegistry<R> & Adaptable<R>> extends Adaptable <R> {
 
@@ -127,7 +129,7 @@ public interface AdapterRegistry<R extends AdapterRegistry<R> & Adaptable<R>> ex
      */
     default <S extends Adaptable<S>, T> void registerAdaptation(
             final TypeToken<S> source, final TypeToken<T> target, final BoundAdaptation<S, T> adapts) {
-        registerAdaptation(source, target, nary(adapts));
+        registerAdaptation(source, target, Adaptable.noArgs(adapts));
     }
 
     /**
@@ -142,7 +144,7 @@ public interface AdapterRegistry<R extends AdapterRegistry<R> & Adaptable<R>> ex
      */
     default <S extends Adaptable<S>, T> void registerAdaptation(
             final Class<S> source, final TypeToken<T> target, final BoundAdaptation<S, T> adapts) {
-        registerAdaptation(source, target, nary(adapts));
+        registerAdaptation(source, target, Adaptable.noArgs(adapts));
     }
 
     /**
@@ -156,7 +158,7 @@ public interface AdapterRegistry<R extends AdapterRegistry<R> & Adaptable<R>> ex
      */
     default <S extends Adaptable<S>, T> void registerAdaptation(
             final TypeToken<S> source, final Class<T> target, final BoundAdaptation<S, T> adapts) {
-        registerAdaptation(source, target, nary(adapts));
+        registerAdaptation(source, target, Adaptable.noArgs(adapts));
     }
 
     /**
@@ -170,7 +172,7 @@ public interface AdapterRegistry<R extends AdapterRegistry<R> & Adaptable<R>> ex
      */
     default <S extends Adaptable<S>, T> void registerAdaptation(
             final Class<S> source, final Class<T> target, final BoundAdaptation<S, T> adapts) {
-        registerAdaptation(source, target, nary(adapts));
+        registerAdaptation(source, target, Adaptable.noArgs(adapts));
     }
 
     /**

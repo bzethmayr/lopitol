@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * over concurrent maps.
  */
 @StealMe
-public class ConcurrentAdapterRegistry extends MappingAdapterRegistry<ConcurrentAdapterRegistry> {
+public final class ConcurrentAdapterRegistry extends MappingAdapterRegistry<ConcurrentAdapterRegistry> {
     /**
      * Creates a new registry
      * over concurrent maps.

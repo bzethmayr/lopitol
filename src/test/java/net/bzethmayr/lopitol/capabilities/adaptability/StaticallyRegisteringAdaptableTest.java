@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
 import static net.bzethmayr.lopitol.capabilities.adaptability.StaticallyRegisteringAdaptable.getAdapterRegistry;
 import static net.zethmayr.fungu.test.MatcherFactory.has;
@@ -23,7 +23,7 @@ public class StaticallyRegisteringAdaptableTest {
 
     private static class TestRoot extends StaticallyRegisteringAdaptable<TestRoot> {
         static {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.nary(x -> "/"));
+            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
         }
 
         private enum Roots {
@@ -46,7 +46,7 @@ public class StaticallyRegisteringAdaptableTest {
         private static final Map<String, TestTrunk> NAMED_TRUNKS = new HashMap<>();
         static {
             getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class,
-                    rebinds(nary((TestRoot s, Object[] a) -> NAMED_TRUNKS.computeIfAbsent((String) a[0], TestTrunk::new), String.class),
+                    rebinds(hasArgs((TestRoot s, Object[] a) -> NAMED_TRUNKS.computeIfAbsent((String) a[0], TestTrunk::new), String.class),
                             rejectMissingArguments()));
             getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, x -> TestRoot.getRoot());
             getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class,
@@ -58,6 +58,13 @@ public class StaticallyRegisteringAdaptableTest {
         private TestTrunk(final String name) {
             this.name = name;
         }
+    }
+
+    @Test
+    void adaptTo_fromRegistry_toLists_returnsLists() {
+        final ListsAdapterRegistry lists = getAdapterRegistry().adaptTo(ListsAdapterRegistry.class);
+
+        assertNotNull(lists);
     }
 
     @Test
@@ -135,7 +142,7 @@ public class StaticallyRegisteringAdaptableTest {
     @Test
     void adaptTo_fromParameterized_toConcrete_adaptsOnlyFromSameParameterization() {
         getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class,
-                Adaptable.nary(TestParameterized::getValue));
+                Adaptable.noArgs(TestParameterized::getValue));
         final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {
         }, EXPECTED);
         final TestParameterized<List<String>> nonworking = new TestParameterized<>(new TypeReference<>() {

@@ -7,12 +7,17 @@ import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Type;
+import java.util.Set;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class DelegatingAdapterRegistryTest {
 
-    AdapterRegistry<?> primary;
+    LocalAdapterRegistry primary;
     AdapterRegistry<?> secondary;
     AdapterRegistry<?> tertiary;
 
@@ -20,7 +25,7 @@ class DelegatingAdapterRegistryTest {
 
     @BeforeEach
     void setUpRegistryMocks() {
-        primary = mock();
+        primary = spy(new LocalAdapterRegistry());
         secondary = mock();
         tertiary = mock();
     }
@@ -33,6 +38,7 @@ class DelegatingAdapterRegistryTest {
     @Test
     void registerAdaptation_givenNoPrimaryRegistry_doesNothing() {
         underTest = new DelegatingAdapterRegistry(null, primary, secondary);
+        reset(primary, secondary, tertiary);
 
         underTest.registerAdaptation(new TypeReference<TestParameterizedDynamic<String>>() {},
                 String.class, TestParameterizedDynamic::toString);
@@ -43,6 +49,7 @@ class DelegatingAdapterRegistryTest {
     @Test
     void registerAdaptation_givenPrimaryRegistry_registersWithPrimary() {
         underTest = new DelegatingAdapterRegistry(primary, secondary, tertiary);
+        reset(primary, secondary, tertiary);
         final TypeToken<TestParameterizedDynamic<String>> sourceToken = new TypeReference<>() {};
 
         underTest.registerAdaptation(sourceToken,
@@ -55,6 +62,7 @@ class DelegatingAdapterRegistryTest {
     @Test
     void findAdaptation_givenNoPrimary_checksAdditionalInOrder() {
         underTest = new DelegatingAdapterRegistry(null, secondary, tertiary);
+        reset(primary, secondary, tertiary);
 
         assertNull(underTest.findAdaptation(new TypeReference<TestParameterizedDynamic<String>>() {}, String.class));
 
@@ -66,6 +74,7 @@ class DelegatingAdapterRegistryTest {
     @Test
     void findAdaptation_givenNoTertiary_checksProvidedInOrder() {
         underTest = new DelegatingAdapterRegistry(primary, secondary);
+        reset(primary, secondary, tertiary);
 
         assertNull(underTest.findAdaptation(new TypeReference<TestParameterizedDynamic<String>>() {}, String.class));
 
@@ -74,4 +83,17 @@ class DelegatingAdapterRegistryTest {
         verifyNoInteractions(tertiary);
     }
 
+    @Test
+    void adaptTo_toLists_lists() {
+        underTest = new DelegatingAdapterRegistry(primary, secondary);
+        verify(primary).adaptTo(ListsAdapterRegistry.class);
+        verify(secondary).adaptTo(ListsAdapterRegistry.class);
+
+        final ListsAdapterRegistry lists = underTest.adaptTo(ListsAdapterRegistry.class);
+
+        final Set<Type> sources = lists.getSourcesFor(ListsAdapterRegistry.class);
+        assertThat(sources, hasSize(2));
+        final Set<Type> targets = lists.getTargetsFrom(LocalAdapterRegistry.class);
+        assertThat(targets, hasSize(1));
+    }
 }

@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import static java.lang.Math.min;
 import static java.util.Arrays.stream;
 import static java.util.Collections.unmodifiableMap;
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
 import static net.zethmayr.fungu.CoalescenceHelper.defaultUnless;
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.core.TypeHelper.allows;
@@ -92,10 +92,10 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
     static <S extends Adaptable<S>, T> Adaptation<S, T> rebinds(
             final Adaptation<S, T> base, ParameterRebinder... rebinders
     ) {
-        if (base == null) return Adaptable.nary(x -> null);
+        if (base == null) return Adaptable.noArgs(x -> null);
 
         final Class<?>[] typeSafety = base.getParameterTypes();
-        return nary(
+        return hasArgs(
                 (s, a) -> {
                     Object[] rebound = rebind(typeSafety, a, rebinders);
                     return null == rebound
@@ -152,7 +152,8 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
 
     /**
      * Returns a non-mutative rebinder that
-     * will return null if too many arguments are provided.
+     * will return null
+     * if too many arguments are provided.
      * @return an excess argument check.
      */
     static ParameterRebinder silenceExcessArguments() {
@@ -161,7 +162,8 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
 
     /**
      * Returns a non-mutative rebinder that
-     * will throw if too many arguments are provided.
+     * will throw {@link IllegalArgumentException}
+     * if too many arguments are provided.
      * @return an excess argument check.
      */
     static ParameterRebinder rejectExcessArguments() {
@@ -201,7 +203,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
 
     /**
      * Returns a non-mutative rebinder that
-     * will throw
+     * will throw {@link IllegalArgumentException}
      * if argument types are not compatible with the declared parameter types.
      * @return a type check.
      */
@@ -225,7 +227,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
 
     /**
      * Returns a non-mutative reminder that
-     * will throw
+     * will throw {@link IllegalArgumentException}
      * if not enough arguments are provided.
      * @return a missing arguments check.
      */
@@ -256,7 +258,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
     /**
      * Returns a rebinder that
      * silently
-     * rejects any missing arguments.
+     * rejects any null arguments.
      * @return a null-rejecting rebinder
      */
     static ParameterRebinder silenceNullArguments() {
@@ -266,7 +268,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
     /**
      * Returns a rebinder that
      * loudly
-     * rejects any missing arguments.
+     * rejects any null arguments.
      * @return a null-rejecting rebinder
      */
     static ParameterRebinder rejectNullArguments() {

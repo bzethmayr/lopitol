@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
 import static net.zethmayr.fungu.test.MatcherFactory.has;
 import static net.zethmayr.fungu.test.TestConstants.NOT_EVEN_WRONG;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -37,7 +37,7 @@ class ConcurrentAdapterRegistryTest {
     void setUpUnderTest() {
         underTest = new ConcurrentAdapterRegistry();
         final Map<String, TestTrunk> enclosedTrunks = new HashMap<>();
-        underTest.registerAdaptation(TestRoot.class, TestTrunk.class, nary(
+        underTest.registerAdaptation(TestRoot.class, TestTrunk.class, hasArgs(
                 (s, a) ->
                         enclosedTrunks.computeIfAbsent((String) a[0], k -> new TestTrunk(underTest, k)),
                 String.class
@@ -46,7 +46,7 @@ class ConcurrentAdapterRegistryTest {
         underTest.registerAdaptation(TestTrunk.class, TestRoot.class, x -> root);
         underTest.registerAdaptation(TestRoot.class, String.class, x -> "/");
         underTest.registerAdaptation(TestTrunk.class, String.class, t -> root.adaptTo(String.class) + t.name());
-        underTest.registerAdaptation(TestRoot.class, new TypeReference<>() {
+        underTest.registerAdaptation(TestRoot.class, new TypeReference<Map<String, String>>() {
                 }, x -> enclosedTrunks.entrySet().stream()
                 .collect(Collectors.toMap(Entry::getKey, e -> e.getValue().adaptTo(String.class)))
         );
@@ -89,7 +89,7 @@ class ConcurrentAdapterRegistryTest {
     void findAdaptation_givenSourceTokens_onlyFindsByTokens() {
         underTest.registerAdaptation(new TypeReference<TestGeneric<Set<String>>>() {
         }, new TypeReference<Map<String, TestTrunk>>() { // eliding the target type reduces clarity here
-        }, Adaptable.nary(g ->
+        }, Adaptable.noArgs(g ->
                 g.value().stream().collect(Collectors.toMap(s -> s, s -> new TestTrunk(underTest, s)))));
         final TestGeneric<Set<String>> sourceInstance = new TestGeneric<>(
                 new TypeReference<>() {

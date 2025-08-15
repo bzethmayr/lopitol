@@ -1,18 +1,26 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
-import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 
+import java.lang.reflect.Type;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 
-public class DelegatingAdapterRegistry implements Adaptable<DelegatingAdapterRegistry>, AdapterRegistry<DelegatingAdapterRegistry> {
+/**
+ * An adapter registry implemented
+ * over a series of other registries.
+ */
+public final class DelegatingAdapterRegistry implements DynamicallyRegisteringAdaptable<DelegatingAdapterRegistry>,
+        AdapterRegistry<DelegatingAdapterRegistry>, ListsAdapterRegistry {
 
     private final AdapterRegistry<?> primary;
     private final AdapterRegistry<?>[] allRegistries;
+    private final ListsAdapterRegistry[] lists;
 
     /**
      * Creates a registry that performs lookups over all registries provided.
@@ -29,6 +37,16 @@ public class DelegatingAdapterRegistry implements Adaptable<DelegatingAdapterReg
         if (allRegistries.length == 0) {
             throw becauseIllegal("At least one registry must be provided - refusing to create no-op instance");
         }
+        lists = Stream.of(allRegistries)
+                .map(r -> r.adaptTo(ListsAdapterRegistry.class))
+                .filter(Objects::nonNull)
+                .toArray(ListsAdapterRegistry[]::new);
+        registerAdaptation((Class<DelegatingAdapterRegistry>) this.getClass(), ListsAdapterRegistry.class, x -> this);
+    }
+
+    @Override
+    public AdapterRegistry<?> getAdapterRegistry() {
+        return this;
     }
 
     /**
@@ -56,5 +74,20 @@ public class DelegatingAdapterRegistry implements Adaptable<DelegatingAdapterReg
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
+    }
+
+    @Override
+    public <S extends Adaptable<S>> Set<Type> getTargetsFrom(TypeToken<S> source) {
+        return Stream.of(lists)
+                .flatMap(r -> r.getTargetsFrom(source).stream())
+                .collect(Collectors.toSet());
+
+    }
+
+    @Override
+    public <T> Set<Type> getSourcesFor(TypeToken<T> target) {
+        return Stream.of(lists)
+                .flatMap(r -> r.getSourcesFor(target).stream())
+                .collect(Collectors.toSet());
     }
 }

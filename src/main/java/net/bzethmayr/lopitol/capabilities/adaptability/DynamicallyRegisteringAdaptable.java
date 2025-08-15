@@ -18,7 +18,7 @@ public interface DynamicallyRegisteringAdaptable<S extends DynamicallyRegisterin
      * Exposes the injected registry.
      * @return the registry
      */
-    AdapterRegistry getAdapterRegistry();
+    AdapterRegistry<?> getAdapterRegistry();
 
     /**
      * {@inheritDoc}
@@ -29,5 +29,14 @@ public interface DynamicallyRegisteringAdaptable<S extends DynamicallyRegisterin
     @SuppressWarnings(CHECK_ASSURED)
     default <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
         return adaptRegistered((S) this, getAdapterRegistry(), target, arguments);
+    }
+
+    @SuppressWarnings(CHECK_ASSURED)
+    default <T> void registerSelfAdaptation(final TypeToken<T> target, final Adaptation<S, T> adapts) {
+        getAdapterRegistry().registerAdaptation((Class<S>)this.getClass(), target, adapts);
+    }
+
+    default <T> void registerSelfAdaptation(final Class<T> target, final Adaptation<S, T> adapts) {
+        registerSelfAdaptation(TypeToken.from(target), adapts);
     }
 }

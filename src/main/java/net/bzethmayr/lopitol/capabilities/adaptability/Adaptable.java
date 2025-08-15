@@ -24,6 +24,7 @@ public interface Adaptable<S extends Adaptable<S>> {
      * @param target the (erased) type to adapt to
      * @param adaptArgs any required arguments
      * @return the result of adaptation.
+     * @throws IllegalArgumentException if the arguments do not allow the adaptation.
      * @param <T> the target type
      */
     default <T> T adaptTo(final Class<T> target, final Object... adaptArgs) {
@@ -39,6 +40,7 @@ public interface Adaptable<S extends Adaptable<S>> {
      * @param target the (captured) type to adapt to
      * @param adaptArgs any required arguments
      * @return the result of adaptation.
+     * @throws IllegalArgumentException if the arguments do not allow the adaptation.
      * @param <T> the target type
      */
     default <T> T adaptTo(final TypeToken<T> target, final Object... adaptArgs) {
@@ -62,7 +64,7 @@ public interface Adaptable<S extends Adaptable<S>> {
      * @param <S> the source type adapted from
      * @param <T> the target type adapted to
      */
-    static <S extends Adaptable<S>, T> Adaptation<S, T> nary(
+    static <S extends Adaptable<S>, T> Adaptation<S, T> noArgs(
             final BoundAdaptation<S, T> adapts
     ) {
         return new Adaptation<>() {
@@ -71,6 +73,10 @@ public interface Adaptable<S extends Adaptable<S>> {
                 return new Class[0];
             }
 
+            /**
+             * {@inheritDoc}
+             * Adaptations of this kind trivially succeed in realistic cases.
+             */
             @Override
             public T apply(S source, Object[] none) {
                 return adapts.apply(source);
@@ -81,15 +87,15 @@ public interface Adaptable<S extends Adaptable<S>> {
     /**
      * Wraps adaptations that
      * need to declare parameters.
-     * Note that mismatch between {@param adapts}'s usage and {@param parameterTypes}'s content
-     * is likely to lead to confusing behavior, since it will confuse attempts to bind parameters.
+     * Note that mismatch between {@code adapts} real usage and {@code parameterTypes}
+     * is likely to lead to confusing behavior, since it will confute attempts to bind parameters.
      * @param adapts the adapting function, taking the source and parameters.
      * @param parameterTypes parameter types
      * @return an adaptation that takes parameters.
      * @param <S> the source type adapted from
      * @param <T> the target type adapted to
      */
-    static <S extends Adaptable<S>, T> Adaptation<S, T> nary(
+    static <S extends Adaptable<S>, T> Adaptation<S, T> hasArgs(
             final BiFunction<S, Object[], T> adapts, final Class<?>... parameterTypes
     ) {
         return new Adaptation<>() {
@@ -98,6 +104,12 @@ public interface Adaptable<S extends Adaptable<S>> {
                 return parameterTypes;
             }
 
+            /**
+             * {@inheritDoc}
+             * Adaptations of this kind may throw, depending on the degree of checking applied to their parameters.
+             * @throws ClassCastException if an implementation unpacks an unexpected type
+             * @throws ArrayIndexOutOfBoundsException if an implementation attempts to unpack a missing argument
+             */
             @Override
             public T apply(S source, Object[] objects) {
                 return adapts.apply(source, objects);
