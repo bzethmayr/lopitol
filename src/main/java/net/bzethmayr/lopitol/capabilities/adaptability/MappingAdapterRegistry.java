@@ -5,16 +5,18 @@ import net.bzethmayr.lopitol.types.meta.TypeToken;
 import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 
 import static java.util.stream.Collectors.toSet;
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.noArgs;
 import static net.zethmayr.fungu.core.SuppressionConstants.ACTUALLY_CHECKED;
-import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
 
 /**
  * An adapter registry implemented over a two-level map by {@link Type}.
+ * This class and its direct extensions generally perform no explicit safety checks,
+ * although adaptations may still include their own.
  */
 public class MappingAdapterRegistry<R extends MappingAdapterRegistry<R>> implements DynamicallyRegisteringAdaptable<R>, AdapterRegistry<R>, ListsAdapterRegistry {
 
@@ -59,7 +61,10 @@ public class MappingAdapterRegistry<R extends MappingAdapterRegistry<R>> impleme
 
     @Override
     public <S extends Adaptable<S>> Set<Type> getTargetsFrom(final TypeToken<S> source) {
-        return adapters.getOrDefault(source.getType(), emptyBranch).keySet();
+        return adapters.getOrDefault(source.getType(), emptyBranch).keySet()
+                .stream()
+                .filter(Objects::nonNull)
+                .collect(toSet());
     }
 
     @Override

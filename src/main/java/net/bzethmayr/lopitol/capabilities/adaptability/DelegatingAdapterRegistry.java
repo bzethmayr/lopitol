@@ -14,6 +14,8 @@ import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 /**
  * An adapter registry implemented
  * over a series of other registries.
+ * This class performs no explicit safety checks,
+ * although adaptations may still include their own.
  */
 public final class DelegatingAdapterRegistry implements DynamicallyRegisteringAdaptable<DelegatingAdapterRegistry>,
         AdapterRegistry<DelegatingAdapterRegistry>, ListsAdapterRegistry {
@@ -41,7 +43,7 @@ public final class DelegatingAdapterRegistry implements DynamicallyRegisteringAd
                 .map(r -> r.adaptTo(ListsAdapterRegistry.class))
                 .filter(Objects::nonNull)
                 .toArray(ListsAdapterRegistry[]::new);
-        registerAdaptation((Class<DelegatingAdapterRegistry>) this.getClass(), ListsAdapterRegistry.class, x -> this);
+        registerSelfAdaptation(ListsAdapterRegistry.class, Adaptable.noArgs(x -> this));
     }
 
     @Override

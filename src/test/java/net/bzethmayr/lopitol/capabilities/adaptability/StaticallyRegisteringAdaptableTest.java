@@ -19,8 +19,16 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests and demonstrates the capabilities of a static registry.
+ */
 public class StaticallyRegisteringAdaptableTest {
 
+    /**
+     * We assume that classes may register some or all of their adaptations on static initialization -
+     * this imposes a cost on find since we need to assure that the target class has been loaded.
+     * This is done at find {@literal vs.} at register since we need to avoid initialization cycles.
+     */
     private static class TestRoot extends StaticallyRegisteringAdaptable<TestRoot> {
         static {
             getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
@@ -60,6 +68,11 @@ public class StaticallyRegisteringAdaptableTest {
         }
     }
 
+    /**
+     * This exposes listing capability if the underlying registry does.
+     * In this case, the underlying registry is map-based and does.
+     * Note that the registry may not be aware of all adaptations at the time of listing.
+     */
     @Test
     void adaptTo_fromRegistry_toLists_returnsLists() {
         final ListsAdapterRegistry lists = getAdapterRegistry().adaptTo(ListsAdapterRegistry.class);

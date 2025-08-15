@@ -22,7 +22,7 @@ import static net.zethmayr.fungu.throwing.ResultFactory.evaluateThrowing;
  * the target class will not yet necessarily have registered.
  * This is accounted for here by calling {@link Class#forName(String)} -
  * which can cause significant issues when dealing with nonstandard classloader schemes.
- * So that argument checking injection can be customized,
+ * So that argument checks and injection can be customized,
  * only null-transparent type-checking is performed by default.
  * <p>
  * This is probably not generally suitable for APIs but could be useful in more minimal applications.
@@ -37,11 +37,10 @@ public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegiste
          */
         ONLY(new RebindingAdapterRegistry(new ConcurrentAdapterRegistry(), loudlyCheckTypes()));
 
-        @SuppressWarnings(CHECK_ASSURED)
         Implementation(final AdapterRegistry<?> hold) {
             this.held = hold;
-            registerAdaptation((Class<Implementation>)this.getClass(), ListsAdapterRegistry.class, s ->
-                    held.adaptTo(ListsAdapterRegistry.class));
+            this.registerSelfAdaptation(ListsAdapterRegistry.class, Adaptable.noArgs(s ->
+                    held.adaptTo(ListsAdapterRegistry.class)));
         }
         final AdapterRegistry<?> held;
 
@@ -93,10 +92,10 @@ public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegiste
 
     /**
      * Returns the registry used by instances of this class.
-     * @return a static registry.
+     * @return the static registry.
      */
     public static AdapterRegistry<?> getAdapterRegistry() {
-        return Implementation.ONLY;
+        return Implementation.ONLY.getAdapterRegistry();
     }
 
     /**

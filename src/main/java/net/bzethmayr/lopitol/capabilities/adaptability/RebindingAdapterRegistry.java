@@ -5,11 +5,13 @@ import net.bzethmayr.lopitol.types.meta.TypeToken;
 import java.util.Arrays;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.rebinds;
-import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
 
 /**
  * An adapter registry that can
  * check and manipulate the arguments passed to {@link Adaptable#adaptTo}.
+ * This class can be configured to provide explicit safety checks,
+ * which are applied prior to any adaptation-specific checks.
+ * <!--TODO we don't actually like being applied prior, we'd rather go latter -->
  */
 public final class RebindingAdapterRegistry implements AdapterRegistry<RebindingAdapterRegistry>, DynamicallyRegisteringAdaptable<RebindingAdapterRegistry> {
 
@@ -49,6 +51,7 @@ public final class RebindingAdapterRegistry implements AdapterRegistry<Rebinding
 
     /**
      * {@inheritDoc}
+     * Note that no early checking or binding of arguments is performed.
      */
     @Override
     public <S extends Adaptable<S>, T> Adaptation<S, T> findAdaptation(TypeToken<S> source, TypeToken<T> target, Object... arguments) {

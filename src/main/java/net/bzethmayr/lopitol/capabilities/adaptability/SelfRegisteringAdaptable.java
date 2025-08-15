@@ -8,7 +8,8 @@ package net.bzethmayr.lopitol.capabilities.adaptability;
  * even if we were to give up the base class, we need to leave {@link #registerAdaptations()} uncoupled,
  * since it should be called with either equal or lesser frequency than any given instance lifespan.
  * <p>
- * This makes the most sense in the context of a framework and/or application container.
+ * This makes the most sense in the context of a framework and/or application container,
+ * but poses significant difficulties when not in control of instance lifecycle.
  * @param <S> the adaptable type
  */
 public interface SelfRegisteringAdaptable<S extends SelfRegisteringAdaptable<S>> extends DynamicallyRegisteringAdaptable<S> {

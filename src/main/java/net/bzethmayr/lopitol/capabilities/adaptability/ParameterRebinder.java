@@ -23,17 +23,13 @@ import static net.zethmayr.fungu.core.TypeHelper.allows;
 import static net.zethmayr.fungu.core.TypeHelper.typeOrDefault;
 
 /**
- * Functional type of parameter binders in general.
+ * Functional type of parameter binders in general -
+ * these perform argument checking and binding for adaptations.
  * <p>
  * Factory methods provide various implementations.
  */
 @FunctionalInterface
 public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object[]> {
-    /*
-     * This is, indeed, the only class in this package that IDEA shows as having any branches in the coverage report,
-     * because it is indeed the only class that has any explicit branching.
-     * You can stop restarting the IDE now.
-     */
 
     String EXTRA_VALUES_F1 = "Extra values: %s";
     String TYPE_MISMATCH_F3 = "Cannot fulfill %s:%s with %s";
@@ -85,7 +81,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * Returns an adaptable wrapper that provides custom late rebinding for a specific adaptation.
      * @param base the adaptation to bind arguments for.
      * @param rebinders ways to bind arguments.
-     * @return an adaptation with rebinding as around advice.
+     * @return an adaptation with rebinding as around advice. <!--TODO as inside advice-->
      * @param <S> the adaptable type.
      * @param <T> the target type.
      */
@@ -330,7 +326,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * attempts to fill in any missing arguments from a context.
      * <p>
      * This implicitly performs type-checking but will silently drop irrelevant types,
-     * and should usually be combined with rejection of null arguments.
+     * and can usefully be combined with rejection of null arguments.
      *
      * @param context a context.
      * @return a context-applying rebinder

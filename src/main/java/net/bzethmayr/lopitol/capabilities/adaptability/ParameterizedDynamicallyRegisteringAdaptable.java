@@ -25,4 +25,9 @@ public interface ParameterizedDynamicallyRegisteringAdaptable<P, S extends Param
     default <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
         return adaptRegistered(getTypeToken(), (S) this, getAdapterRegistry(), target, arguments);
     }
+
+    @Override
+    default <T> void registerSelfAdaptation(final TypeToken<T> target, final Adaptation<S, T> adapts) {
+        getAdapterRegistry().registerAdaptation(getTypeToken(), target, adapts);
+    }
 }
