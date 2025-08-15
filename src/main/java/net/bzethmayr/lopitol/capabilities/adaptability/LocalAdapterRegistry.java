@@ -6,7 +6,7 @@ import java.util.HashMap;
  * A non-thread-safe adapter registry
  * implemented over hashmaps.
  */
-public class LocalAdapterRegistry extends MappingAdapterRegistry {
+public class LocalAdapterRegistry extends MappingAdapterRegistry<LocalAdapterRegistry> {
     /**
      * Creates an adapter registry
      * without thread-safety.

@@ -13,7 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
 import static net.zethmayr.fungu.CoalescenceHelper.coalesced;
 import static net.zethmayr.fungu.UponHelper.with;
@@ -26,11 +25,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RebindingAdapterRegistryTest {
 
-    AdapterRegistry underTest;
+    AdapterRegistry<?> underTest;
     ClassContext contextValues;
     TestRoot root;
 
-    private record TestRoot(AdapterRegistry getAdapterRegistry) implements SelfRegisteringAdaptable<TestRoot> {
+    private record TestRoot(AdapterRegistry<?> getAdapterRegistry) implements SelfRegisteringAdaptable<TestRoot> {
 
         @Override
         public void registerAdaptations() {
@@ -38,7 +37,7 @@ class RebindingAdapterRegistryTest {
         }
     }
 
-    private record TestTrunk(AdapterRegistry getAdapterRegistry, String name)
+    private record TestTrunk(AdapterRegistry<?> getAdapterRegistry, String name)
             implements SelfRegisteringAdaptable<TestTrunk> {
         private static final Map<String, TestTrunk> NAMED_TRUNKS = new HashMap<>();
         private static void resetTrunksForNextTest() {
@@ -48,7 +47,7 @@ class RebindingAdapterRegistryTest {
         @Override
         public void registerAdaptations() {
             getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class, nary((s, a) ->
-                            NAMED_TRUNKS.computeIfAbsent((String) a[1], k -> new TestTrunk((AdapterRegistry) a[0], k)),
+                            NAMED_TRUNKS.computeIfAbsent((String) a[1], k -> new TestTrunk((AdapterRegistry<?>) a[0], k)),
                     AdapterRegistry.class, String.class)); // assumes registry injection and string provision
             getAdapterRegistry().registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, s -> NAMED_TRUNKS.keySet());
             getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, nary((x, a) ->
@@ -62,7 +61,7 @@ class RebindingAdapterRegistryTest {
         }
     }
 
-    private record TestSynonym(AdapterRegistry getAdapterRegistry, String term, String synonym)
+    private record TestSynonym(AdapterRegistry<?> getAdapterRegistry, String term, String synonym)
             implements SelfRegisteringAdaptable<TestSynonym> {
         private static final Map<String, TestSynonym> TERMS = new HashMap<>();
 
@@ -83,7 +82,7 @@ class RebindingAdapterRegistryTest {
                                 .map(with(t -> TERMS.putIfAbsent(term, t)))
                                 .orElse(null),
                         () -> {
-                            final TestSynonym created = new TestSynonym((AdapterRegistry)a[0], term, synonym);
+                            final TestSynonym created = new TestSynonym((AdapterRegistry<?>)a[0], term, synonym);
                             TERMS.putIfAbsent(term, created);
                             TERMS.putIfAbsent(synonym, created);
                             return created;
@@ -96,7 +95,7 @@ class RebindingAdapterRegistryTest {
     @BeforeEach
     void setUpUnderTest() {
         contextValues = simpleContext(ConcurrentHashMap::new);
-        underTest = new RebindingAdapterRegistry(
+        underTest = new RebindingAdapterRegistry<>(
                 new ConcurrentAdapterRegistry(),
                 rejectExcessArguments(),
                 bindFromContextClasses(contextValues),
@@ -203,7 +202,7 @@ class RebindingAdapterRegistryTest {
          * This is not a realistic way to initialize a registry for an application.
          * In particular, null-filling arguments is not actually useful here.
          */
-        underTest = new RebindingAdapterRegistry(new LocalAdapterRegistry(),
+        underTest = new RebindingAdapterRegistry<>(new LocalAdapterRegistry(),
                 rejectExcessArguments(),
                 nullFillMissingArguments(), // for demonstration / coverage
                 bindFromContextClasses(contextValues),
@@ -235,27 +234,21 @@ class RebindingAdapterRegistryTest {
                 root.adaptTo(TestTrunk.class, NOT_EVEN_WRONG));
     }
 
-    private record TestParameterized<T>(
-            TypeToken<TestParameterized<T>> getTypeToken,
-            AdapterRegistry getAdapterRegistry,
-            T value
-    ) implements ParameterizedDynamicallyRegisteringAdaptable<T, TestParameterized<T>> {}
-
     @Test
     void adaptTo_fromParameterized_toParameterized_givenTokens_returnsOnlyForRegistered() {
-        final TypeToken<TestParameterized<String>> sourceToken = new TypeReference<>() {};
-        final TypeToken<TestParameterized<TestTrunk>> lookupToken = new TypeReference<>() {};
-        underTest.registerAdaptation(sourceToken, lookupToken, g -> new TestParameterized<>(
+        final TypeToken<TestParameterizedDynamic<String>> sourceToken = new TypeReference<>() {};
+        final TypeToken<TestParameterizedDynamic<TestTrunk>> lookupToken = new TypeReference<>() {};
+        underTest.registerAdaptation(sourceToken, lookupToken, g -> new TestParameterizedDynamic<>(
                 lookupToken,
                 underTest,
-                root.adaptTo(TestTrunk.class, g.value())
+                root.adaptTo(TestTrunk.class, g.getValue())
         ));
 
-        final TestParameterized<String> source = new TestParameterized<>(sourceToken, underTest, SHIBBOLETH);
+        final TestParameterizedDynamic<String> source = new TestParameterizedDynamic<>(sourceToken, underTest, SHIBBOLETH);
 
         assertNull(source.adaptTo(sourceToken));
-        final TestParameterized<TestTrunk> result = source.adaptTo(lookupToken);
-        assertThat(result.value, has(TestTrunk::name, SHIBBOLETH));
+        final TestParameterizedDynamic<TestTrunk> result = source.adaptTo(lookupToken);
+        assertThat(result.getValue(), has(TestTrunk::name, SHIBBOLETH));
         assertNull(result.adaptTo(sourceToken));
         assertNull(result.adaptTo(lookupToken));
     }
@@ -282,7 +275,7 @@ class RebindingAdapterRegistryTest {
         final ParameterRebinder noNulls = rejectNullArguments();
         underTest.registerAdaptation(TestRoot.class, TestTrunk.class, rebinds(nary((TestRoot s, Object[] a) ->
                         enclosedTrunks.computeIfAbsent((String) a[1], k ->
-                                new TestTrunk((AdapterRegistry) a[0], k)), AdapterRegistry.class, String.class),
+                                new TestTrunk((AdapterRegistry<?>) a[0], k)), AdapterRegistry.class, String.class),
                 contextBinder, noNulls));
         underTest.registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, rebinds(Adaptable.nary((TestRoot s) ->
                 enclosedTrunks.keySet()), noExtras));

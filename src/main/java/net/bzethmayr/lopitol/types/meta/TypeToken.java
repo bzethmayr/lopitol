@@ -5,14 +5,13 @@ import java.lang.reflect.Type;
 
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
-import static net.zethmayr.fungu.core.SuppressionConstants.SPECIFICATION;
 
 /**
  * Describes "super" type tokens.
  * Semantically similar to Guava's {@code TypeCapture} class,
- * or Jackson's {@code TypeReference}.
+ * or Jackson's {@code TypeReference},
+ * exposing {@link #getType()}.
  * If not using either of those, there is a minimal implementation included.
- * {@link #getType()}.
  *
  * @param <T> the captured type
  */
@@ -39,12 +38,14 @@ public interface TypeToken<T> {
                 : (Class<T>) ((ParameterizedType) captured).getRawType();
     }
 
+    /**
+     * Returns a reference to a runtime type.
+     * @param erased a runtime type.
+     * @return a type token
+     * @param <T> the runtime (erased) type
+     */
     static <T> TypeToken<T> from(final Class<T> erased) {
         return () -> erased;
-    }
-
-    static <T> TypeToken<T> from(final Type specific) {
-        return () -> specific;
     }
 
     /**

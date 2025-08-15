@@ -86,11 +86,11 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * @param base the adaptation to bind arguments for.
      * @param rebinders ways to bind arguments.
      * @return an adaptation with rebinding as around advice.
-     * @param <A> the adaptable type.
-     * @param <R> the target type.
+     * @param <S> the adaptable type.
+     * @param <T> the target type.
      */
-    static <A extends Adaptable<A>, R> Adaptation<A, R> rebinds(
-            final Adaptation<A, R> base, ParameterRebinder... rebinders
+    static <S extends Adaptable<S>, T> Adaptation<S, T> rebinds(
+            final Adaptation<S, T> base, ParameterRebinder... rebinders
     ) {
         if (base == null) return Adaptable.nary(x -> null);
 
@@ -98,10 +98,9 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
         return nary(
                 (s, a) -> {
                     Object[] rebound = rebind(typeSafety, a, rebinders);
-                    if (null == rebound) {
-                        return null;
-                    }
-                    return base.apply(s, rebound);
+                    return null == rebound
+                            ? null
+                            : base.apply(s, rebound);
                 },
                 typeSafety
         );
@@ -113,7 +112,8 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * @return a check that short-circuits to null on failure.
      */
     static ParameterRebinder shortCircuitCheck(final ParameterPredicate failCondition) {
-        return (t, a) -> failCondition.test(t, a) ? null : a;
+        return (t, a) ->
+                failCondition.test(t, a) ? null : a;
     }
 
     /**

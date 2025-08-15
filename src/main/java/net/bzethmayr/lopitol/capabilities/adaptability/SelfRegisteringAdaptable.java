@@ -9,9 +9,9 @@ package net.bzethmayr.lopitol.capabilities.adaptability;
  * since it should be called with either equal or lesser frequency than any given instance lifespan.
  * <p>
  * This makes the most sense in the context of a framework and/or application container.
- * @param <A> the adaptable type
+ * @param <S> the adaptable type
  */
-public interface SelfRegisteringAdaptable<A extends SelfRegisteringAdaptable<A>> extends DynamicallyRegisteringAdaptable<A> {
+public interface SelfRegisteringAdaptable<S extends SelfRegisteringAdaptable<S>> extends DynamicallyRegisteringAdaptable<S> {
 
     /**
      * Indicates that this instance should register all adaptations it knows about from its own type.

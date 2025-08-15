@@ -45,12 +45,14 @@ public class StaticallyRegisteringAdaptableTest {
     private static class TestTrunk extends StaticallyRegisteringAdaptable<TestTrunk> {
         private static final Map<String, TestTrunk> NAMED_TRUNKS = new HashMap<>();
         static {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class, rebinds(nary((TestRoot s, Object[] a) ->
-                    NAMED_TRUNKS.computeIfAbsent((String) a[0], TestTrunk::new), String.class), rejectMissingArguments()));
+            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class,
+                    rebinds(nary((TestRoot s, Object[] a) -> NAMED_TRUNKS.computeIfAbsent((String) a[0], TestTrunk::new), String.class),
+                            rejectMissingArguments()));
             getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, x -> TestRoot.getRoot());
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class, t -> TestRoot.getRoot().adaptTo(String.class) +  t.name);
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, new TypeReference<List<String>>() {
-                }, t -> List.of(TestRoot.getRoot().adaptTo(String.class), t.name));
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class,
+                    t -> TestRoot.getRoot().adaptTo(String.class) +  t.name);
+            getAdapterRegistry().registerAdaptation(TestTrunk.class, new TypeReference<List<String>>() {},
+                    t -> List.of(TestRoot.getRoot().adaptTo(String.class), t.name));
         }
         private final String name;
         private TestTrunk(final String name) {
@@ -129,10 +131,13 @@ public class StaticallyRegisteringAdaptableTest {
         }
     }
 
+
     @Test
     void adaptTo_fromParameterized_toConcrete_adaptsOnlyFromSameParameterization() {
-        getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class, Adaptable.nary(TestParameterized::getValue));
-        final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {}, EXPECTED);
+        getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class,
+                Adaptable.nary(TestParameterized::getValue));
+        final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {
+        }, EXPECTED);
         final TestParameterized<List<String>> nonworking = new TestParameterized<>(new TypeReference<>() {
         }, List.of(UNEXPECTED));
 
@@ -147,10 +152,13 @@ public class StaticallyRegisteringAdaptableTest {
                 new TypeReference<TestParameterized<Collection<String>>>() {},
                 new TypeReference<>() {},
                 s -> new TestParameterized<>(
-                        new TypeReference<>() {}, String.join(",", s.getValue())
+                        new TypeReference<>() {
+                        }, String.join(",", s.getValue())
                 )
         );
-        final TestParameterized<Collection<String>> source = new TestParameterized<>(new TypeReference<>(){}, List.of("1", "2", "3"));
+        final TestParameterized<Collection<String>> source =
+                new TestParameterized<>(new TypeReference<>() {
+                }, List.of("1", "2", "3"));
 
         final TestParameterized<String> result = source.adaptTo(new TypeReference<>() {});
 

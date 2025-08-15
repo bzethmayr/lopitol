@@ -12,7 +12,7 @@ import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
  * from somewhere.
  */
 @StealMe
-public interface DynamicallyRegisteringAdaptable<A extends DynamicallyRegisteringAdaptable<A>> extends Adaptable<A> {
+public interface DynamicallyRegisteringAdaptable<S extends DynamicallyRegisteringAdaptable<S>> extends Adaptable<S> {
 
     /**
      * Exposes the injected registry.
@@ -27,7 +27,7 @@ public interface DynamicallyRegisteringAdaptable<A extends DynamicallyRegisterin
      */
     @Override
     @SuppressWarnings(CHECK_ASSURED)
-    default <R> R adaptTo(final TypeToken<R> target, final Object... arguments) {
-        return adaptRegistered((A) this, getAdapterRegistry(), target, arguments);
+    default <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
+        return adaptRegistered((S) this, getAdapterRegistry(), target, arguments);
     }
 }

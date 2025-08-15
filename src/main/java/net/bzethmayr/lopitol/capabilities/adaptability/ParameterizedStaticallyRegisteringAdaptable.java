@@ -12,11 +12,11 @@ import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
  * Included for completeness of demonstration.
  *
  * @param <P> implementation parameters {@literal e.g.} {@code Implementation<T>}
- * @param <A> lookup parameters
+ * @param <S> lookup parameters
  * @see StaticallyRegisteringAdaptable
  */
-public abstract class ParameterizedStaticallyRegisteringAdaptable<P, A extends ParameterizedStaticallyRegisteringAdaptable<P, A>>
-        extends StaticallyRegisteringAdaptable<A> implements ParameterizedAdaptable<P, A> {
+public abstract class ParameterizedStaticallyRegisteringAdaptable<P, S extends ParameterizedStaticallyRegisteringAdaptable<P, S>>
+        extends StaticallyRegisteringAdaptable<S> implements ParameterizedAdaptable<P, S> {
 
     /**
      * {@inheritDoc}
@@ -25,7 +25,7 @@ public abstract class ParameterizedStaticallyRegisteringAdaptable<P, A extends P
      */
     @Override
     @SuppressWarnings(CHECK_ASSURED)
-    public <R> R adaptTo(final TypeToken<R> target, final Object... arguments) {
-        return adaptRegistered(getTypeToken(), (A) this, getAdapterRegistry(), target, arguments);
+    public <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
+        return adaptRegistered(getTypeToken(), (S) this, getAdapterRegistry(), target, arguments);
     }
 }

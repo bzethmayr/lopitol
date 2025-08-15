@@ -26,10 +26,10 @@ class ConcurrentAdapterRegistryTest {
     ConcurrentAdapterRegistry underTest;
     TestRoot root;
 
-    private record TestRoot(AdapterRegistry getAdapterRegistry) implements DynamicallyRegisteringAdaptable<TestRoot> {
+    private record TestRoot(AdapterRegistry<?> getAdapterRegistry) implements DynamicallyRegisteringAdaptable<TestRoot> {
     }
 
-    private record TestTrunk(AdapterRegistry getAdapterRegistry,
+    private record TestTrunk(AdapterRegistry<?> getAdapterRegistry,
                              String name) implements DynamicallyRegisteringAdaptable<TestTrunk> {
     }
 
@@ -81,7 +81,7 @@ class ConcurrentAdapterRegistryTest {
 
     private record TestGeneric<T>(
             TypeToken<TestGeneric<T>> getTypeToken,
-            AdapterRegistry getAdapterRegistry,
+            AdapterRegistry<?> getAdapterRegistry,
             T value) implements ParameterizedDynamicallyRegisteringAdaptable<T, TestGeneric<T>> {
     }
 
@@ -164,5 +164,15 @@ class ConcurrentAdapterRegistryTest {
 
         assertNull(root.adaptTo(new TypeReference<List<String>>() {
         }));
+    }
+
+    @Test
+    void adaptTo_fromRegistry_toLists_returnsLists() {
+
+        final ListsAdapterRegistry lists = underTest.adaptTo(ListsAdapterRegistry.class);
+
+        assertNotNull(lists);
+        assertThat(lists.getSourcesFor(ListsAdapterRegistry.class), contains(underTest.getClass()));
+        assertThat(lists.getTargetsFrom(TestRoot.class), hasSize(3));
     }
 }

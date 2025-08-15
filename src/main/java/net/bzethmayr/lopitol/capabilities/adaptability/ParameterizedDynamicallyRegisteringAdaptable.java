@@ -10,11 +10,11 @@ import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
  * know their own type parameterization and
  * have their adapter registry injected
  * from somewhere.
- * @param <T> use-specific type parameters.
- * @param <A> own type.
+ * @param <P> use-specific type parameters.
+ * @param <S> own type.
  */
-public interface ParameterizedDynamicallyRegisteringAdaptable<T, A extends ParameterizedDynamicallyRegisteringAdaptable<T, A>>
-        extends DynamicallyRegisteringAdaptable<A>, ParameterizedAdaptable<T, A> {
+public interface ParameterizedDynamicallyRegisteringAdaptable<P, S extends ParameterizedDynamicallyRegisteringAdaptable<P, S>>
+        extends DynamicallyRegisteringAdaptable<S>, ParameterizedAdaptable<P, S> {
 
     /**
      * {@inheritDoc}
@@ -22,7 +22,7 @@ public interface ParameterizedDynamicallyRegisteringAdaptable<T, A extends Param
      */
     @Override
     @SuppressWarnings(CHECK_ASSURED)
-    default <R> R adaptTo(final TypeToken<R> target, final Object... arguments) {
-        return adaptRegistered(getTypeToken(), (A) this, getAdapterRegistry(), target, arguments);
+    default <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
+        return adaptRegistered(getTypeToken(), (S) this, getAdapterRegistry(), target, arguments);
     }
 }

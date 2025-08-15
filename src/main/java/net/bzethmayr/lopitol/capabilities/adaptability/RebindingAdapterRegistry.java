@@ -11,9 +11,9 @@ import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.
  * An adapter registry that can
  * check and manipulate the arguments passed to {@link Adaptable#adaptTo}.
  */
-public class RebindingAdapterRegistry implements AdapterRegistry {
+public class RebindingAdapterRegistry<R extends RebindingAdapterRegistry<R> & Adaptable<R>> implements AdapterRegistry<R> {
 
-    private final AdapterRegistry wrapped;
+    private final AdapterRegistry<?> wrapped;
     private final ParameterRebinder[] rebinders;
 
     /**
@@ -21,7 +21,7 @@ public class RebindingAdapterRegistry implements AdapterRegistry {
      * @param wrapped the lookup registry
      * @param rebinders any rebinders
      */
-    public RebindingAdapterRegistry(final AdapterRegistry wrapped, final ParameterRebinder... rebinders) {
+    public RebindingAdapterRegistry(final AdapterRegistry<?> wrapped, final ParameterRebinder... rebinders) {
         this.wrapped = wrapped;
         this.rebinders = Arrays.copyOf(rebinders, rebinders.length);
     }
@@ -30,7 +30,7 @@ public class RebindingAdapterRegistry implements AdapterRegistry {
      * {@inheritDoc}
      */
     @Override
-    public <A extends Adaptable<A>, R> void registerAdaptation(TypeToken<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
+    public <S extends Adaptable<S>, T> void registerAdaptation(TypeToken<S> source, TypeToken<T> target, Adaptation<S, T> adapts) {
         wrapped.registerAdaptation(source, target, rebinds(adapts, rebinders));
     }
 
@@ -40,7 +40,7 @@ public class RebindingAdapterRegistry implements AdapterRegistry {
      * known to this registry.
      */
     @Override
-    public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(TypeToken<A> source, TypeToken<R> target, Object... arguments) {
+    public <S extends Adaptable<S>, T> Adaptation<S, T> findAdaptation(TypeToken<S> source, TypeToken<T> target, Object... arguments) {
         return wrapped.findAdaptation(source, target, arguments);
     }
 }

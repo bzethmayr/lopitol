@@ -1,6 +1,5 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
-import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -89,8 +88,6 @@ class AdHocAdaptableTest {
                 has(t -> t.adaptTo(String.class), "/" + EXPECTED)
         ));
     }
-
-    private record Nowhere() implements Adaptable<Nowhere> {}
 
     @Test
     void adaptTo_fromNowhere_toClass_returnsNull() {

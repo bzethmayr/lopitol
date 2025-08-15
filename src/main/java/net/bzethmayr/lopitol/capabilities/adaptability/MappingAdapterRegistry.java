@@ -1,18 +1,22 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.nary;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 
 import java.lang.reflect.Type;
 import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 import java.util.function.Supplier;
 
+import static java.util.stream.Collectors.toSet;
 import static net.zethmayr.fungu.core.SuppressionConstants.ACTUALLY_CHECKED;
 
 /**
  * An adapter registry implemented over a two-level map by {@link Type}.
  */
-public class MappingAdapterRegistry implements AdapterRegistry {
+public class MappingAdapterRegistry<R extends MappingAdapterRegistry<R>> implements DynamicallyRegisteringAdaptable<R>, AdapterRegistry<R>, ListsAdapterRegistry {
 
     private final Map<Type, Map<Type, Adaptation<?, ?>>> adapters;
     private final Supplier<Map<Type, Adaptation<?, ?>>> branchCtor;
@@ -31,16 +35,16 @@ public class MappingAdapterRegistry implements AdapterRegistry {
         this.adapters = rootCtor.get();
         this.branchCtor = branchCtor;
         emptyBranch = branchCtor.get();
+        this.registerAdaptation((Class<R>) this.getClass(), ListsAdapterRegistry.class, nary(s -> this));
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public <A extends Adaptable<A>, R> void registerAdaptation(TypeToken<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
+    public <S extends Adaptable<S>, T> void registerAdaptation(TypeToken<S> source, TypeToken<T> target, Adaptation<S, T> adapts) {
         adapters.computeIfAbsent(source.getType(), k -> branchCtor.get())
                 .putIfAbsent(target.getType(), adapts);
-
     }
 
     /**
@@ -48,8 +52,27 @@ public class MappingAdapterRegistry implements AdapterRegistry {
      */
     @SuppressWarnings(ACTUALLY_CHECKED)
     @Override
-    public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(TypeToken<A> source, TypeToken<R> target, Object... arguments) {
-        return (Adaptation<A, R>) adapters.getOrDefault(source.getType(), emptyBranch)
+    public <S extends Adaptable<S>, T> Adaptation<S, T> findAdaptation(TypeToken<S> source, TypeToken<T> target, Object... arguments) {
+        return (Adaptation<S, T>) adapters.getOrDefault(source.getType(), emptyBranch)
                 .getOrDefault(target.getType(), null);
+    }
+
+    @Override
+    public <S extends Adaptable<S>> Set<Type> getTargetsFrom(final TypeToken<S> source) {
+        return adapters.getOrDefault(source.getType(), emptyBranch).keySet();
+    }
+
+    @Override
+    public <T> Set<Type> getSourcesFor(final TypeToken<T> target) {
+        return adapters.entrySet().stream()
+                .filter(e -> e.getKey() != null && e.getValue() != null)
+                .filter(e -> e.getValue().containsKey(target.getType()))
+                .map(Entry::getKey)
+                .collect(toSet());
+    }
+
+    @Override
+    public AdapterRegistry<?> getAdapterRegistry() {
+        return this;
     }
 }

@@ -9,10 +9,10 @@ import java.util.function.Function;
 /**
  * Instances of implementations can
  * be adapted to instances of related types.
- * @param <A> the implementing type
+ * @param <S> the opted-in implementing type
  */
 @StealMe
-public interface Adaptable<A extends Adaptable<A>> {
+public interface Adaptable<S extends Adaptable<S>> {
 
     /**
      * Adapts from this instance to the target class,
@@ -21,7 +21,7 @@ public interface Adaptable<A extends Adaptable<A>> {
      * If the adaptation requires arguments, they must be provided.
      * By default, delegates to {@link #adaptTo(TypeToken, Object...)}.
      * @see #adaptTo(TypeToken, Object...)
-     * @param target the type to adapt to
+     * @param target the (erased) type to adapt to
      * @param adaptArgs any required arguments
      * @return the result of adaptation.
      * @param <T> the target type
@@ -36,7 +36,7 @@ public interface Adaptable<A extends Adaptable<A>> {
      * When no such adaptation exists, returns null.
      * If the adaptation requires arguments, they must be provided.
      * @implSpec Implementations must override at least this method.
-     * @param target the type to adapt to
+     * @param target the (captured) type to adapt to
      * @param adaptArgs any required arguments
      * @return the result of adaptation.
      * @param <T> the target type
@@ -47,10 +47,10 @@ public interface Adaptable<A extends Adaptable<A>> {
 
     /**
      * A means of adapting from one type to another, including declared parameters.
-     * @param <T> the source type adapted from
-     * @param <R> the target type adapted to
+     * @param <S> the source type adapted from
+     * @param <T> the target type adapted to
      */
-    interface Adaptation<T extends Adaptable<T>, R> extends BiFunction<T, Object[], R> {
+    interface Adaptation<S extends Adaptable<S>, T> extends BiFunction<S, Object[], T> {
         Class<?>[] getParameterTypes();
     }
 
@@ -59,11 +59,11 @@ public interface Adaptable<A extends Adaptable<A>> {
      * take no parameters except the source instance.
      * @param adapts the adapting function, taking only the source.
      * @return a simple adaptation
-     * @param <T> the source type adapted from
-     * @param <R> the target type adapted to
+     * @param <S> the source type adapted from
+     * @param <T> the target type adapted to
      */
-    static <T extends Adaptable<T>, R> Adaptation<T, R> nary(
-            final BoundAdaptation<T, R> adapts
+    static <S extends Adaptable<S>, T> Adaptation<S, T> nary(
+            final BoundAdaptation<S, T> adapts
     ) {
         return new Adaptation<>() {
             @Override
@@ -72,7 +72,7 @@ public interface Adaptable<A extends Adaptable<A>> {
             }
 
             @Override
-            public R apply(T source, Object[] none) {
+            public T apply(S source, Object[] none) {
                 return adapts.apply(source);
             }
         };
@@ -86,11 +86,11 @@ public interface Adaptable<A extends Adaptable<A>> {
      * @param adapts the adapting function, taking the source and parameters.
      * @param parameterTypes parameter types
      * @return an adaptation that takes parameters.
-     * @param <T> the source type adapted from
-     * @param <R> the target type adapted to
+     * @param <S> the source type adapted from
+     * @param <T> the target type adapted to
      */
-    static <T extends Adaptable<T>, R> Adaptation<T, R> nary(
-            final BiFunction<T, Object[], R> adapts, final Class<?>... parameterTypes
+    static <S extends Adaptable<S>, T> Adaptation<S, T> nary(
+            final BiFunction<S, Object[], T> adapts, final Class<?>... parameterTypes
     ) {
         return new Adaptation<>() {
             @Override
@@ -99,7 +99,7 @@ public interface Adaptable<A extends Adaptable<A>> {
             }
 
             @Override
-            public R apply(T source, Object[] objects) {
+            public T apply(S source, Object[] objects) {
                 return adapts.apply(source, objects);
             }
         };
@@ -107,11 +107,11 @@ public interface Adaptable<A extends Adaptable<A>> {
 
     /**
      * Functional type of adaptations that take no parameters.
-     * @param <T> the source type adapted from
-     * @param <R> the target type adapted to
+     * @param <S> the source type adapted from
+     * @param <T> the target type adapted to
      */
     @FunctionalInterface
-    interface BoundAdaptation<T extends Adaptable<T>, R> extends Function<T, R> {
+    interface BoundAdaptation<S extends Adaptable<S>, T> extends Function<S, T> {
         /*
          * This Function specialization is the ephemeral target state of an adaptation with parameters.
          * Mostly, it exists to be a target type for lambdas.

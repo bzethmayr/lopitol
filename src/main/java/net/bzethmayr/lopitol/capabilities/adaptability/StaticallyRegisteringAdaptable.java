@@ -26,27 +26,30 @@ import static net.zethmayr.fungu.throwing.ResultFactory.evaluateThrowing;
  * only null-transparent type-checking is performed by default.
  * <p>
  * This is probably not generally suitable for APIs but could be useful in more minimal applications.
- * @param <A> the adaptable type.
+ * @param <S> the adaptable type.
  */
 @StealMe
-public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegisteringAdaptable<A>> implements Adaptable<A> {
+public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegisteringAdaptable<S>> implements Adaptable<S> {
 
-    private enum Implementation implements AdapterRegistry {
+    private enum Implementation implements Adaptable<Implementation>, AdapterRegistry<Implementation> {
         /**
          * Initial binding here is minimal safety-checks only.
          */
-        ONLY(new RebindingAdapterRegistry(new ConcurrentAdapterRegistry(), loudlyCheckTypes()));
+        ONLY(new RebindingAdapterRegistry<>(new ConcurrentAdapterRegistry(), loudlyCheckTypes()));
 
-        Implementation(final AdapterRegistry hold) {
+        Implementation(final AdapterRegistry<?> hold) {
             this.held = hold;
         }
-        final AdapterRegistry held;
+        final AdapterRegistry<?> held;
 
         /**
          * {@inheritDoc}
          */
         @Override
-        public <A extends Adaptable<A>, R> void registerAdaptation(TypeToken<A> source, TypeToken<R> target, Adaptation<A, R> adapts) {
+        public <S extends Adaptable<S>, T> void registerAdaptation(TypeToken<S> source, TypeToken<T> target, Adaptation<S, T> adapts) {
+            /*
+             * We do not force loading the target class here, as it could very easily lead to a cycle.
+             */
             held.registerAdaptation(source, target, adapts);
         }
 
@@ -55,12 +58,12 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
          * @param classFinder means of identifying a loadable class
          * @param lookup the actual adaptation lookup
          * @return an adaptation, or null
-         * @param <A> the source type
-         * @param <R> the target type
+         * @param <S> the source type
+         * @param <T> the target type
          */
-        private <A extends Adaptable<A>, R> Adaptation<A, R>  checkAndFindAdaptation(
+        private <S extends Adaptable<S>, T> Adaptation<S, T>  checkAndFindAdaptation(
                 final Supplier<Class<?>> classFinder,
-                final Supplier<Adaptation<A, R>> lookup
+                final Supplier<Adaptation<S, T>> lookup
         )  {
             return Optional.of(evaluateThrowing(() -> Class.forName(classFinder.get().getName())))
                     .map(Result::getResult)
@@ -72,7 +75,7 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
          * {@inheritDoc}
          */
         @Override
-        public <A extends Adaptable<A>, R> Adaptation<A, R> findAdaptation(TypeToken<A> source, TypeToken<R> target, Object... arguments) {
+        public <S extends Adaptable<S>, T> Adaptation<S, T> findAdaptation(TypeToken<S> source, TypeToken<T> target, Object... arguments) {
             return checkAndFindAdaptation(
                     () -> TypeToken.reifiableFromToken(target),
                     () -> held.findAdaptation(source, target, arguments)
@@ -84,7 +87,7 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
      * Returns the registry used by instances of this class.
      * @return a static registry.
      */
-    public static AdapterRegistry getAdapterRegistry() {
+    public static AdapterRegistry<?> getAdapterRegistry() {
         return Implementation.ONLY;
     }
 
@@ -95,7 +98,7 @@ public abstract class StaticallyRegisteringAdaptable<A extends StaticallyRegiste
      */
     @Override
     @SuppressWarnings(CHECK_ASSURED)
-    public <R> R adaptTo(final TypeToken<R> target, final Object... arguments) {
-        return adaptRegistered((A) this, getAdapterRegistry(), target, arguments);
+    public <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
+        return adaptRegistered((S) this, getAdapterRegistry(), target, arguments);
     }
 }
