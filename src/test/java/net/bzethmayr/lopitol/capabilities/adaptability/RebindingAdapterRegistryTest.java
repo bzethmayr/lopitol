@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.noArgs;
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
 import static net.zethmayr.fungu.CoalescenceHelper.coalesced;
 import static net.zethmayr.fungu.UponHelper.with;
@@ -246,16 +247,16 @@ class RebindingAdapterRegistryTest {
     void adaptTo_fromParameterized_toParameterized_givenTokens_returnsOnlyForRegistered() {
         final TypeToken<TestParameterizedDynamic<String>> sourceToken = new TypeReference<>() {};
         final TypeToken<TestParameterizedDynamic<TestTrunk>> lookupToken = new TypeReference<>() {};
-        underTest.registerAdaptation(sourceToken, lookupToken, g -> new TestParameterizedDynamic<>(
+        final TestParameterizedDynamic<String> source = new TestParameterizedDynamic<>(sourceToken, underTest, SHIBBOLETH);
+        source.registerSelfAdaptation(lookupToken, noArgs(g -> new TestParameterizedDynamic<>(
                 lookupToken,
                 underTest,
                 root.adaptTo(TestTrunk.class, g.getValue())
-        ));
-
-        final TestParameterizedDynamic<String> source = new TestParameterizedDynamic<>(sourceToken, underTest, SHIBBOLETH);
+        )));
 
         assertNull(source.adaptTo(sourceToken));
         final TestParameterizedDynamic<TestTrunk> result = source.adaptTo(lookupToken);
+
         assertThat(result.getValue(), has(TestTrunk::name, SHIBBOLETH));
         assertNull(result.adaptTo(sourceToken));
         assertNull(result.adaptTo(lookupToken));

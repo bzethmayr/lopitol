@@ -30,6 +30,11 @@ import static net.zethmayr.fungu.throwing.ResultFactory.evaluateThrowing;
  */
 @StealMe
 public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegisteringAdaptable<S>> implements Adaptable<S> {
+    /**
+     * The registry used for lookups and available for registrations by extensions.
+     * This is the same instance as returned from {@link #getAdapterRegistry()}.
+     */
+    protected static final AdapterRegistry<?> ADAPTER_REGISTRY = getAdapterRegistry();
 
     private enum Implementation implements DynamicallyRegisteringAdaptable<Implementation>, AdapterRegistry<Implementation> {
         /**
@@ -92,6 +97,7 @@ public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegiste
 
     /**
      * Returns the registry used by instances of this class.
+     * Exposed to allow extension from outside.
      * @return the static registry.
      */
     public static AdapterRegistry<?> getAdapterRegistry() {
@@ -106,6 +112,6 @@ public abstract class StaticallyRegisteringAdaptable<S extends StaticallyRegiste
     @Override
     @SuppressWarnings(CHECK_ASSURED)
     public <T> T adaptTo(final TypeToken<T> target, final Object... arguments) {
-        return adaptRegistered((S) this, getAdapterRegistry(), target, arguments);
+        return adaptRegistered((S) this, ADAPTER_REGISTRY, target, arguments);
     }
 }

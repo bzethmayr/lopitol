@@ -2,6 +2,7 @@ package net.bzethmayr.lopitol.capabilities.adaptability;
 
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
+import net.zethmayr.fungu.test.TestConstants;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
@@ -31,7 +32,7 @@ public class StaticallyRegisteringAdaptableTest {
      */
     private static class TestRoot extends StaticallyRegisteringAdaptable<TestRoot> {
         static {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
+            ADAPTER_REGISTRY.registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
         }
 
         private enum Roots {
@@ -53,13 +54,13 @@ public class StaticallyRegisteringAdaptableTest {
     private static class TestTrunk extends StaticallyRegisteringAdaptable<TestTrunk> {
         private static final Map<String, TestTrunk> NAMED_TRUNKS = new HashMap<>();
         static {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class,
+            ADAPTER_REGISTRY.registerAdaptation(TestRoot.class, TestTrunk.class,
                     rebinds(hasArgs((TestRoot s, Object[] a) -> NAMED_TRUNKS.computeIfAbsent((String) a[0], TestTrunk::new), String.class),
                             rejectMissingArguments()));
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, x -> TestRoot.getRoot());
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class,
+            ADAPTER_REGISTRY.registerAdaptation(TestTrunk.class, TestRoot.class, x -> TestRoot.getRoot());
+            ADAPTER_REGISTRY.registerAdaptation(TestTrunk.class, String.class,
                     t -> TestRoot.getRoot().adaptTo(String.class) +  t.name);
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, new TypeReference<List<String>>() {},
+            ADAPTER_REGISTRY.registerAdaptation(TestTrunk.class, new TypeReference<List<String>>() {},
                     t -> List.of(TestRoot.getRoot().adaptTo(String.class), t.name));
         }
         private final String name;
