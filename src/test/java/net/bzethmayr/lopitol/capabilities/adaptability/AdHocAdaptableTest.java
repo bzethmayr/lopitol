@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * detriments of unpredictable branch depth, arguable clutter, lack of introspectability,
  * and reduced interoperability.
  */
-class AdHocAdaptableTest {
+class AdHocAdaptableTest implements TestsAdaptable {
     /*
      * Note circular references between classes since no registry is present to break cycle
      */
@@ -62,9 +62,14 @@ class AdHocAdaptableTest {
     }
 
     @Test
+    void adaptTo_toObject_returnsNull() {
+        assertThat(root, hasNoObjectAdaptation());
+    }
+
+    @Test
     void adaptTo_fromRoot_toString_whenAdHoc_returnsString() {
 
-        assertThat(root.adaptTo(String.class), is("/"));
+        assertThat(root, adaptsToRootSymbol());
     }
 
     @Test
@@ -74,8 +79,7 @@ class AdHocAdaptableTest {
          * and we aren't using a registered variant that would look up as a type.
          */
 
-        assertNull(root.adaptTo(new TypeReference<String>() {
-        }));
+        assertNull(root.adaptTo(new TypeReference<String>() {}));
     }
 
     @Test

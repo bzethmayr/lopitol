@@ -1,7 +1,6 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
-import net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.ClassContext;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
 import org.hamcrest.Matchers;
@@ -13,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
-import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.noArgs;
 import static net.bzethmayr.lopitol.capabilities.adaptability.ParameterRebinder.*;
 import static net.zethmayr.fungu.CoalescenceHelper.coalesced;
 import static net.zethmayr.fungu.UponHelper.with;
@@ -34,7 +32,7 @@ class RebindingAdapterRegistryTest {
 
         @Override
         public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
+            registerSelfAdaptation(String.class, x -> "/");
         }
     }
 
@@ -51,10 +49,10 @@ class RebindingAdapterRegistryTest {
                             NAMED_TRUNKS.computeIfAbsent((String) a[1], k -> new TestTrunk((AdapterRegistry<?>) a[0], k)),
                     AdapterRegistry.class, String.class)); // assumes registry injection and string provision
             getAdapterRegistry().registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, s -> NAMED_TRUNKS.keySet());
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, TestRoot.class, hasArgs((x, a) ->
+            registerSelfAdaptation(TestRoot.class, hasArgs((x, a) ->
                         (TestRoot) a[0],
                     TestRoot.class)); // assumes injection from context
-            getAdapterRegistry().registerAdaptation(TestTrunk.class, String.class, hasArgs(
+            registerSelfAdaptation(String.class, hasArgs(
                     (s, a) ->
                             ((TestRoot) a[0]).adaptTo(String.class) + s.name(),
                     TestRoot.class // assumes injection from context
@@ -248,11 +246,11 @@ class RebindingAdapterRegistryTest {
         final TypeToken<TestParameterizedDynamic<String>> sourceToken = new TypeReference<>() {};
         final TypeToken<TestParameterizedDynamic<TestTrunk>> lookupToken = new TypeReference<>() {};
         final TestParameterizedDynamic<String> source = new TestParameterizedDynamic<>(sourceToken, underTest, SHIBBOLETH);
-        source.registerSelfAdaptation(lookupToken, noArgs(g -> new TestParameterizedDynamic<>(
+        source.registerSelfAdaptation(lookupToken, g -> new TestParameterizedDynamic<>(
                 lookupToken,
                 underTest,
                 root.adaptTo(TestTrunk.class, g.getValue())
-        )));
+        ));
 
         assertNull(source.adaptTo(sourceToken));
         final TestParameterizedDynamic<TestTrunk> result = source.adaptTo(lookupToken);

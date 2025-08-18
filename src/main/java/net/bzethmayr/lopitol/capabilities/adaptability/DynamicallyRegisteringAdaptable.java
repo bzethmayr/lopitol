@@ -3,6 +3,7 @@ package net.bzethmayr.lopitol.capabilities.adaptability;
 import net.bzethmayr.lopitol.declarations.StealMe;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.noArgs;
 import static net.bzethmayr.lopitol.capabilities.adaptability.AdapterRegistry.adaptRegistered;
 import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
 
@@ -38,5 +39,13 @@ public interface DynamicallyRegisteringAdaptable<S extends DynamicallyRegisterin
 
     default <T> void registerSelfAdaptation(final Class<T> target, final Adaptation<S, T> adapts) {
         registerSelfAdaptation(TypeToken.from(target), adapts);
+    }
+
+    default <T> void registerSelfAdaptation(final TypeToken<T> target, final BoundAdaptation<S, T> adapts) {
+        registerSelfAdaptation(target, noArgs(adapts));
+    }
+
+    default <T> void registerSelfAdaptation(final Class<T> target, final BoundAdaptation<S, T> adapts) {
+        registerSelfAdaptation(target, noArgs(adapts));
     }
 }

@@ -1,7 +1,6 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
-import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.BoundAdaptation;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +11,8 @@ import java.util.Set;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class DelegatingAdapterRegistryTest {
