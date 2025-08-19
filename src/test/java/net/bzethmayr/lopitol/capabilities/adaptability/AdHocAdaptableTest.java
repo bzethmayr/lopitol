@@ -79,7 +79,7 @@ class AdHocAdaptableTest implements TestsAdaptable {
          * and we aren't using a registered variant that would look up as a type.
          */
 
-        assertNull(root.adaptTo(new TypeReference<String>() {}));
+        assertThat(root, adaptsToNull(new TypeReference<String>() {}));
     }
 
     @Test
@@ -89,7 +89,7 @@ class AdHocAdaptableTest implements TestsAdaptable {
 
         assertThat(result, allOf(
                 has(TestTrunk::name, EXPECTED),
-                has(t -> t.adaptTo(String.class), "/" + EXPECTED)
+                adaptsTo(String.class, is("/" + EXPECTED))
         ));
     }
 
@@ -97,7 +97,8 @@ class AdHocAdaptableTest implements TestsAdaptable {
     void adaptTo_fromNowhere_toClass_returnsNull() {
         final Nowhere underTest = new Nowhere();
 
-        assertNull(underTest.adaptTo(String.class));
-        assertNull(underTest.adaptTo(new TypeReference<String>() {}));
+        assertThat(underTest, allOf(
+                adaptsToNull(String.class), adaptsToNull(new TypeReference<String>() {})
+        ));
     }
 }

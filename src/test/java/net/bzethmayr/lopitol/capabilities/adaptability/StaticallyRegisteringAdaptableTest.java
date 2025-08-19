@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Tests and demonstrates the capabilities of a static registry.
  */
-public class StaticallyRegisteringAdaptableTest {
+public class StaticallyRegisteringAdaptableTest implements TestsAdapterRegistry {
 
     /**
      * We assume that classes may register some or all of their adaptations on static initialization -
@@ -32,7 +32,7 @@ public class StaticallyRegisteringAdaptableTest {
      */
     private static class TestRoot extends StaticallyRegisteringAdaptable<TestRoot> {
         static {
-            ADAPTER_REGISTRY.registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> "/"));
+            ADAPTER_REGISTRY.registerAdaptation(TestRoot.class, String.class, Adaptable.noArgs(x -> ROOT_SYMBOL));
         }
 
         private enum Roots {
@@ -85,7 +85,7 @@ public class StaticallyRegisteringAdaptableTest {
     void adaptTo_fromRoot_toString_returnsRootSymbol() {
         final TestRoot underTest = TestRoot.getRoot();
 
-        assertThat(underTest.adaptTo(String.class), is("/"));
+        assertThat(underTest, adaptsToRootSymbol());
     }
 
     @Test
@@ -97,7 +97,7 @@ public class StaticallyRegisteringAdaptableTest {
         assertThat(result, allOf(
                 instanceOf(TestTrunk.class),
                 has(t -> t.name, EXPECTED),
-                has(t -> t.adaptTo(String.class), "/" + EXPECTED)
+                has(t -> t.adaptTo(String.class), ROOT_SYMBOL + EXPECTED)
         ));
     }
 
@@ -105,9 +105,7 @@ public class StaticallyRegisteringAdaptableTest {
     void adaptTo_fromTrunk_toRoot_returnsRoot() {
         final TestTrunk underTest = new TestTrunk(EXPECTED);
 
-        final TestRoot result = underTest.adaptTo(TestRoot.class);
-
-        assertThat(result, sameInstance(TestRoot.getRoot()));
+        assertThat(underTest, adaptsTo(TestRoot.class, sameInstance(TestRoot.getRoot())));
     }
 
     @Test
@@ -128,9 +126,7 @@ public class StaticallyRegisteringAdaptableTest {
     void adaptTo_fromTrunk_toStringList_returnsList() {
         final TestTrunk underTest = new TestTrunk(EXPECTED);
 
-        final List<String> names = underTest.adaptTo(new TypeReference<List<String>>() {
-        });
-        assertThat(names, contains("/", EXPECTED));
+        assertThat(underTest, adaptsTo(new TypeReference<List<String>>() {}, contains(ROOT_SYMBOL, EXPECTED)));
     }
 
     private static class TestParameterized<T> extends ParameterizedStaticallyRegisteringAdaptable<T, TestParameterized<T>> {
@@ -157,14 +153,12 @@ public class StaticallyRegisteringAdaptableTest {
     void adaptTo_fromParameterized_toConcrete_adaptsOnlyFromSameParameterization() {
         getAdapterRegistry().registerAdaptation(new TypeReference<TestParameterized<String>>() {}, String.class,
                 Adaptable.noArgs(TestParameterized::getValue));
-        final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {
-        }, EXPECTED);
-        final TestParameterized<List<String>> nonworking = new TestParameterized<>(new TypeReference<>() {
-        }, List.of(UNEXPECTED));
+        final TestParameterized<String> working = new TestParameterized<>(new TypeReference<>() {}, EXPECTED);
+        final TestParameterized<List<String>> nonworking = new TestParameterized<>(new TypeReference<>() {}, List.of(UNEXPECTED));
 
-        assertThat(working.adaptTo(String.class), is(EXPECTED));
-        assertThat(nonworking.adaptTo(String.class), nullValue());
-        assertThat(working.adaptTo(new TypeReference<String>() {}), is(EXPECTED));
+        assertThat(working, adaptsTo(String.class, is(EXPECTED)));
+        assertThat(nonworking, adaptsToNull(String.class));
+        assertThat(working, adaptsTo(new TypeReference<>() {}, is(EXPECTED)));
     }
 
     @Test
@@ -172,17 +166,16 @@ public class StaticallyRegisteringAdaptableTest {
         getAdapterRegistry().registerAdaptation(
                 new TypeReference<TestParameterized<Collection<String>>>() {},
                 new TypeReference<>() {},
-                s -> new TestParameterized<>(
-                        new TypeReference<>() {
-                        }, String.join(",", s.getValue())
+                s -> new TestParameterized<String>(
+                        new TypeReference<>() {}, String.join(",", s.getValue())
                 )
         );
         final TestParameterized<Collection<String>> source =
                 new TestParameterized<>(new TypeReference<>() {
                 }, List.of("1", "2", "3"));
 
-        final TestParameterized<String> result = source.adaptTo(new TypeReference<>() {});
-
-        assertThat(result.getValue(), is("1,2,3"));
+        assertThat(source, adaptsTo(new TypeReference<TestParameterized<String>>() {},
+                has(TestParameterized::getValue, "1,2,3")
+        ));
     }
 }

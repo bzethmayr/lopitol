@@ -107,5 +107,4 @@ class ParameterRebinderTest {
 
         assertNull(silenceNullArguments().apply(types, arguments));
     }
-
 }

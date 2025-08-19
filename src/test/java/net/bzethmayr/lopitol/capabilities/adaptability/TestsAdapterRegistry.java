@@ -1,13 +1,89 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
+import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
+import net.bzethmayr.lopitol.types.meta.TypeToken;
 import org.hamcrest.Matcher;
 
 import java.lang.reflect.Type;
 import java.util.Set;
 
 import static net.zethmayr.fungu.test.MatcherFactory.has;
+import static net.zethmayr.fungu.test.MatcherFactory.hasNull;
+import static org.hamcrest.Matchers.instanceOf;
 
 public interface TestsAdapterRegistry extends TestsAdaptable {
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final TypeToken<S> source, final TypeToken<T> target
+    ) {
+        return hasAdaptation(source, target, instanceOf(Adaptation.class));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final Class<S> source, final TypeToken<T> target
+    ) {
+        return hasAdaptation(source, target, instanceOf(Adaptation.class));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final TypeToken<S> source, final Class<T> target
+    ) {
+        return hasAdaptation(source, target, instanceOf(Adaptation.class));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final Class<S> source, final Class<T> target
+    ) {
+        return hasAdaptation(source, target, instanceOf(Adaptation.class));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final TypeToken<S> source, final TypeToken<T> target, final Matcher<Adaptation<S, T>> expectation
+    ) {
+        return has(r -> r.findAdaptation(source, target), expectation);
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final Class<S> source, final TypeToken<T> target, final Matcher<Adaptation<S, T>> expectation
+    ) {
+        return has(r -> r.findAdaptation(source, target), expectation);
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final TypeToken<S> source, final Class<T> target, final Matcher<Adaptation<S, T>> expectation
+    ) {
+        return has(r -> r.findAdaptation(source, target), expectation);
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasAdaptation(
+            final Class<S> source, final Class<T> target, final Matcher<Adaptation<S, T>> expectation
+    ) {
+        return has(r -> r.findAdaptation(source, target), expectation);
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasNoAdaptation(
+            final TypeToken<S> source, final TypeToken<T> target
+    ) {
+        return hasNull(r -> r.findAdaptation(source, target));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasNoAdaptation(
+            final Class<S> source, final TypeToken<T> target
+    ) {
+        return hasNull(r -> r.findAdaptation(source, target));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasNoAdaptation(
+            final TypeToken<S> source, final Class<T> target
+    ) {
+        return hasNull(r -> r.findAdaptation(source, target));
+    }
+
+    default <S extends Adaptable<S>, T> Matcher<AdapterRegistry<?>> hasNoAdaptation(
+            final Class<S> source, final Class<T> target
+    ) {
+        return hasNull(r -> r.findAdaptation(source, target));
+    }
 
     default Matcher<AdapterRegistry<?>> hasListing(
             final Matcher<ListsAdapterRegistry> expectation

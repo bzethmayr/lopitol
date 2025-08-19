@@ -22,7 +22,7 @@ import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class RebindingAdapterRegistryTest {
+class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
 
     AdapterRegistry<?> underTest;
     ClassContext contextValues;
@@ -32,7 +32,7 @@ class RebindingAdapterRegistryTest {
 
         @Override
         public void registerAdaptations() {
-            registerSelfAdaptation(String.class, x -> "/");
+            registerSelfAdaptation(String.class, x -> ROOT_SYMBOL);
         }
     }
 
@@ -119,23 +119,19 @@ class RebindingAdapterRegistryTest {
     @Test
     void adaptTo_fromRegistry_toLists_returnsLists() {
 
-        final ListsAdapterRegistry lists = underTest.adaptTo(ListsAdapterRegistry.class);
-
-        assertThat(lists.getTargetsFrom(TestRoot.class), hasSize(4));
+        assertThat(underTest, hasListing(listsTargets(TestRoot.class, hasSize(4))));
     }
 
     @Test
     void adaptTo_fromRoot_toString_givenNothing_returnsExpected() {
 
-        final String result = root.adaptTo(String.class);
-
-        assertThat(result, is("/"));
+        assertThat(root, adaptsToRootSymbol());
     }
 
     @Test
     void adaptTo_fromRoot_toSetString_whenNone_returnsEmpty() {
 
-        assertThat(root.adaptTo(new TypeReference<Set<String>>() {}), emptyCollectionOf(String.class));
+        assertThat(root, adaptsTo(new TypeReference<Set<String>>() {}, emptyCollectionOf(String.class)));
     }
 
     @Test
@@ -145,27 +141,23 @@ class RebindingAdapterRegistryTest {
                 .toList();
         final String[] expectedNames = trunks.stream().map(TestTrunk::name).toArray(String[]::new);
 
-        final Set<String> result = root.adaptTo(new TypeReference<>() {});
-
-        assertThat(result, Matchers.containsInAnyOrder(expectedNames));
+        assertThat(root, adaptsTo(new TypeReference<Set<String>>() {}, containsInAnyOrder(expectedNames)));
     }
 
     @Test
     void adaptTo_fromTrunk_toRoot_givenNothing_returnsRoot() {
         final TestTrunk underTest = new TestTrunk(this.underTest, EXPECTED);
 
-        final TestRoot result = underTest.adaptTo(TestRoot.class);
-
-        assertThat(result, sameInstance(root));
+        assertThat(underTest, adaptsTo(TestRoot.class, sameInstance(root)));
     }
 
     @Test
     void adaptTo_fromRoot_toTrunk_givenString_returnsTrunk() {
 
-        final TestTrunk result = root.adaptTo(TestTrunk.class, EXPECTED);
-
-        assertThat(result.name(), is(EXPECTED));
-        assertThat(result.adaptTo(String.class), is("/" + EXPECTED));
+        assertThat(root.adaptTo(TestTrunk.class, EXPECTED), allOf(
+                has(TestTrunk::name, EXPECTED),
+                adaptsTo(String.class, is(ROOT_SYMBOL + EXPECTED))
+        ));
     }
 
     /**
@@ -174,28 +166,28 @@ class RebindingAdapterRegistryTest {
     @Test
     void adaptTo_fromRoot_toTrunk_givenObject_rebindsToAllowedNull_returnsNullTrunk() {
 
-        final TestTrunk result = root.adaptTo(TestTrunk.class, NOT_EVEN_WRONG);
-
-        assertThat(result.name(), is(NULL_STRING));
-        assertThat(result.adaptTo(String.class), is("/" + NULL_STRING));
+        assertThat(root.adaptTo(TestTrunk.class, NOT_EVEN_WRONG), allOf(
+                has(TestTrunk::name, is(NULL_STRING)),
+                adaptsTo(String.class, is(ROOT_SYMBOL + NULL_STRING))
+        ));
     }
 
     @Test
     void adaptTo_fromRoot_toTrunk_givenAllowedNullString_returnsNullTrunk() {
 
-        final TestTrunk result = root.adaptTo(TestTrunk.class, NULL_STRING);
-
-        assertThat(result.name(), is(NULL_STRING));
-        assertThat(result.adaptTo(String.class), is("/" + NULL_STRING));
+        assertThat(root.adaptTo(TestTrunk.class, NULL_STRING), allOf(
+                has(TestTrunk::name, is(NULL_STRING)),
+                adaptsTo(String.class, is(ROOT_SYMBOL + NULL_STRING))
+        ));
     }
 
     @Test
     void adaptTo_fromRoot_toTrunk_givenDefaultedMissingString_returnsNullTrunk() {
 
-        final TestTrunk result = root.adaptTo(TestTrunk.class);
-
-        assertThat(result.name(), is(NULL_STRING));
-        assertThat(result.adaptTo(String.class), is("/" + NULL_STRING));
+        assertThat(root, adaptsTo(TestTrunk.class, allOf(
+                has(TestTrunk::name, NULL_STRING),
+                adaptsTo(String.class, is(ROOT_SYMBOL + NULL_STRING))
+        )));
     }
 
     void setUpUnderTestDifferently() {
@@ -252,20 +244,20 @@ class RebindingAdapterRegistryTest {
                 root.adaptTo(TestTrunk.class, g.getValue())
         ));
 
-        assertNull(source.adaptTo(sourceToken));
-        final TestParameterizedDynamic<TestTrunk> result = source.adaptTo(lookupToken);
-
-        assertThat(result.getValue(), has(TestTrunk::name, SHIBBOLETH));
-        assertNull(result.adaptTo(sourceToken));
-        assertNull(result.adaptTo(lookupToken));
+        assertThat(source, allOf(
+                adaptsToNull(sourceToken),
+                adaptsTo(lookupToken, allOf(
+                        has(TestParameterizedDynamic::getValue, has(TestTrunk::name, SHIBBOLETH)),
+                        adaptsToNull(sourceToken),
+                        adaptsToNull(lookupToken)
+                ))
+        ));
     }
 
     @Test
     void adaptTo_fromRoot_toSynonymPair_givenTwoStrings_returnsPair() {
 
-        final TestSynonym result = root.adaptTo(TestSynonym.class, "orange", "banana");
-
-        assertThat(result, allOf(
+        assertThat(root.adaptTo(TestSynonym.class, "orange", "banana"), allOf(
                 has(TestSynonym::term, "orange"),
                 has(TestSynonym::synonym, "banana")
         ));
@@ -274,7 +266,7 @@ class RebindingAdapterRegistryTest {
     private void setUpUnderTestAlaCarte() {
         underTest = new LocalAdapterRegistry();
         final ParameterRebinder noExtras = rejectExcessArguments();
-        underTest.registerAdaptation(TestRoot.class, String.class, rebinds(Adaptable.noArgs((TestRoot x) -> "/"), noExtras));
+        underTest.registerAdaptation(TestRoot.class, String.class, rebinds(Adaptable.noArgs((TestRoot x) -> ROOT_SYMBOL), noExtras));
         final ClassContext context = simpleContext(HashMap::new);
         context.setIntoContext(AdapterRegistry.class, underTest);
         final ParameterRebinder contextBinder = bindFromContextClasses(context);
@@ -289,7 +281,7 @@ class RebindingAdapterRegistryTest {
         underTest.registerAdaptation(TestTrunk.class, TestRoot.class, rebinds(hasArgs(((TestTrunk x, Object[] a) ->
                 (TestRoot) a[0]), TestRoot.class), contextBinder));
         root = new TestRoot(underTest);
-        contextValues.setIntoContext(TestRoot.class, root);
+        context.setIntoContext(TestRoot.class, root);
         underTest.registerAdaptation(TestTrunk.class, String.class, rebinds(hasArgs(((TestTrunk s, Object[] a) ->
                 ((TestRoot) a[0]).adaptTo(String.class) + s.name()), TestRoot.class), contextBinder));
     }
@@ -298,14 +290,15 @@ class RebindingAdapterRegistryTest {
     void adaptTo_fromRoot_toString_whenAlaCarte_returnsString() {
         setUpUnderTestAlaCarte();
 
-        assertThat(root.adaptTo(String.class), is("/"));
+        assertThat(root, adaptsToRootSymbol());
     }
 
     @Test
     void adaptTo_fromTrunk_toRoot_whenAlaCarte_returnsRoot() {
+        setUpUnderTestAlaCarte();
         final TestTrunk trunk = root.adaptTo(TestTrunk.class, EXPECTED);
 
-        assertThat(trunk.adaptTo(TestRoot.class), sameInstance(root));
+        assertThat(trunk, adaptsTo(TestRoot.class, sameInstance(root)));
     }
 
     @Test
