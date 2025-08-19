@@ -3,19 +3,22 @@ package net.bzethmayr.lopitol.capabilities.adaptability;
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
+import org.hamcrest.Matcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.AdditionalMatchers;
 
 import java.lang.reflect.Type;
 import java.util.Set;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
-class DelegatingAdapterRegistryTest {
+class DelegatingAdapterRegistryTest implements TestsAdapterRegistry {
 
     LocalAdapterRegistry primary;
     AdapterRegistry<?> secondary;
@@ -89,11 +92,9 @@ class DelegatingAdapterRegistryTest {
         verify(primary).adaptTo(ListsAdapterRegistry.class);
         verify(secondary).adaptTo(ListsAdapterRegistry.class);
 
-        final ListsAdapterRegistry lists = underTest.adaptTo(ListsAdapterRegistry.class);
-
-        final Set<Type> sources = lists.getSourcesFor(ListsAdapterRegistry.class);
-        assertThat(sources, hasSize(2));
-        final Set<Type> targets = lists.getTargetsFrom(LocalAdapterRegistry.class);
-        assertThat(targets, hasSize(1));
+        assertThat(underTest, hasListing(allOf(
+                listsSources(ListsAdapterRegistry.class, hasSize(2)),
+                listsTargets(LocalAdapterRegistry.class, hasSize(1))
+        )));
     }
 }

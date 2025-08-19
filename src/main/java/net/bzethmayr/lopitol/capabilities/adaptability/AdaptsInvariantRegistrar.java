@@ -15,7 +15,11 @@ import static net.zethmayr.fungu.core.TypeHelper.allows;
 import static net.zethmayr.fungu.throwing.SinkFactory.wrapper;
 import static net.zethmayr.fungu.throwing.Sinkable.sinking;
 import static net.zethmayr.fungu.throwing.SinkableHelper.sinkable;
+import static net.zethmayr.fungu.throwing.SunkenException.becauseSunken;
 
+/**
+ * Provides a means of registering annotated methods into a registry at runtime.
+ */
 public final class AdaptsInvariantRegistrar {
 
     private AdaptsInvariantRegistrar() {
@@ -51,7 +55,7 @@ public final class AdaptsInvariantRegistrar {
                         System.arraycopy(a, 0, buffer, 1, a.length);
                         return (T) unbound.invokeWithArguments(buffer);
                     } catch (final Throwable t) {
-                        throw becauseImpossible("binding error %s", t);
+                        throw becauseSunken(t);
                     }
                 },
                 argumentTypes
@@ -84,7 +88,6 @@ public final class AdaptsInvariantRegistrar {
         }
         throw becauseIllegal(errorFormat, objectionable);
     }
-
 
     private static Class<?>[] determineArgumentTypes(final Method adapter, final Adapts overrides) {
         final Class<?>[] realArgs = adapter.getParameterTypes();

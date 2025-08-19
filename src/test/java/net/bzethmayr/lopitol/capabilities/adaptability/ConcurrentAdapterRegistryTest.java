@@ -21,7 +21,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-class ConcurrentAdapterRegistryTest {
+class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
 
     ConcurrentAdapterRegistry underTest;
     TestRoot root;
@@ -169,10 +169,9 @@ class ConcurrentAdapterRegistryTest {
     @Test
     void adaptTo_fromRegistry_toLists_returnsLists() {
 
-        final ListsAdapterRegistry lists = underTest.adaptTo(ListsAdapterRegistry.class);
-
-        assertNotNull(lists);
-        assertThat(lists.getSourcesFor(ListsAdapterRegistry.class), contains(underTest.getClass()));
-        assertThat(lists.getTargetsFrom(TestRoot.class), hasSize(3));
+        assertThat(underTest, hasListing(allOf(
+                listsSources(ListsAdapterRegistry.class, hasItem(underTest.getClass())),
+                listsTargets(TestRoot.class, hasSize(3))
+        )));
     }
 }

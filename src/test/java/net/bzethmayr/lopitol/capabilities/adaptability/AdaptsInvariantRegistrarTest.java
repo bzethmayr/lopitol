@@ -1,5 +1,7 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
+import net.zethmayr.fungu.test.TestHelper;
+import net.zethmayr.fungu.throwing.SunkenException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -7,12 +9,20 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.AdaptsInvariantRegistrar.registerAdaptationsInvariant;
+import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.test.TestConstants.SHIBBOLETH;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AdaptsInvariantRegistrarTest implements TestsAdaptable {
+
+    @Test
+    void adaptsInvariantRegistrar_whenInstantiated_throwsInstead() {
+        assertThrows(UnsupportedOperationException.class, () ->
+
+                TestHelper.invokeDefaultConstructor(AdaptsInvariantRegistrar.class));
+    }
 
     private AdapterRegistry<?> registry;
     private TestRoot root;
@@ -27,6 +37,14 @@ class AdaptsInvariantRegistrarTest implements TestsAdaptable {
         @Adapts
         public String name() {
             return "/";
+        }
+
+        @Adapts
+        public Object askName(final String name) {
+            if (name.equals("/")) {
+                return "yes that is my name";
+            }
+            throw becauseIllegal("this is not my name");
         }
     }
 
@@ -59,14 +77,23 @@ class AdaptsInvariantRegistrarTest implements TestsAdaptable {
     }
 
     @Test
-    void registerAdaptations_Invariant_registersSimplestAdaptation() {
+    void registerAdaptationsInvariant_registersSimplestAdaptation() {
         registerAdaptationsInvariant(TestRoot.class, registry);
 
         assertThat(root.adaptTo(String.class), is("/"));
     }
 
     @Test
-    void registerAdaptations_Invariant_registersAdaptationWithArgument() {
+    void registeredAdaptation_whenThrows_throwsSunken() {
+        registerAdaptationsInvariant(TestRoot.class, registry);
+        final RuntimeException expected = assertThrows(SunkenException.class, () -> {
+            root.adaptTo(Object.class, "foo");
+        });
+        assertThat(expected.getCause(), instanceOf(IllegalArgumentException.class));
+    }
+
+    @Test
+    void registerAdaptationsInvariant_registersAdaptationWithArgument() {
         registerAdaptationsInvariant(TestRoot.class, registry);
         registerAdaptationsInvariant(TestTrunk.class, registry);
 
@@ -116,7 +143,7 @@ class AdaptsInvariantRegistrarTest implements TestsAdaptable {
         assertThat(source.adaptTo(CharSequence.class, "foo"), is("foo"));
     }
 
-    private class BadlyAnnotated implements DynamicallyRegisteringAdaptable<BadlyAnnotated> {
+    private class UnrelatedTarget implements DynamicallyRegisteringAdaptable<UnrelatedTarget> {
         @Override
         @Adapts(target = String.class)
         public AdapterRegistry<?> getAdapterRegistry() {
@@ -128,6 +155,55 @@ class AdaptsInvariantRegistrarTest implements TestsAdaptable {
     void registerAdaptationsInvariant_givenIncompatibleReturn_throws() {
         assertThrows(IllegalArgumentException.class, () ->
 
-                registerAdaptationsInvariant(BadlyAnnotated.class, registry));
+                registerAdaptationsInvariant(UnrelatedTarget.class, registry));
+    }
+
+    private class OverspecifiedTarget implements DynamicallyRegisteringAdaptable<OverspecifiedTarget> {
+        @Override
+        @Adapts(target = LocalAdapterRegistry.class)
+        public AdapterRegistry<?> getAdapterRegistry() {
+            return registry;
+        }
+    }
+
+    @Test
+    void registerAdaptationsInvariant_givenOverspecifiedReturn_throws() {
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdaptationsInvariant(OverspecifiedTarget.class, registry));
+    }
+
+    private class TooManyArguments implements DynamicallyRegisteringAdaptable<TooManyArguments> {
+        @Override
+        @Adapts(parameterTypes = {Object.class})
+        public AdapterRegistry<?> getAdapterRegistry() {
+            return registry;
+        }
+    }
+
+    @Test
+    void registerAdaptationsInvariant_givenTooManyArguments_throws() {
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdaptationsInvariant(TooManyArguments.class, registry));
+    }
+
+    private class UnderspecifiedArguments implements DynamicallyRegisteringAdaptable<UnderspecifiedArguments> {
+        @Override
+        public AdapterRegistry<?> getAdapterRegistry() {
+            return registry;
+        }
+
+        @Adapts(parameterTypes = {Object.class, String.class})
+        public String intercalate(final String start, final String end) {
+            return start + this + end;
+        }
+    }
+
+    @Test
+    void registerAdaptationsInvariant_givenUnderspecifiedArguments_throws() {
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdaptationsInvariant(UnderspecifiedArguments.class, registry));
     }
 }
