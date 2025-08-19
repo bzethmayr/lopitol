@@ -16,13 +16,13 @@ import static net.zethmayr.fungu.throwing.SinkFactory.wrapper;
 import static net.zethmayr.fungu.throwing.Sinkable.sinking;
 import static net.zethmayr.fungu.throwing.SinkableHelper.sinkable;
 
-public final class AdaptsRegistrar {
+public final class AdaptsInvariantRegistrar {
 
-    private AdaptsRegistrar() {
+    private AdaptsInvariantRegistrar() {
         throw becauseStaticsOnly();
     }
 
-    public static <S extends Adaptable<S>> void registerAdaptations(
+    public static <S extends Adaptable<S>> void registerAdaptationsInvariant(
             final Class<S> sourceClass, final AdapterRegistry<?> registry
     ) {
         final Lookup lookup = MethodHandles.lookup();
@@ -30,7 +30,7 @@ public final class AdaptsRegistrar {
                 .filter(m -> m.isAnnotationPresent(Adapts.class))
                 .forEach(m -> {
                     final Adapts overrides = m.getAnnotation(Adapts.class);
-                    final Class<?> sourceType = determineSourceType(m, overrides);
+                    final Class<?> sourceType = m.getDeclaringClass();
                     final Class<?> targetType = determineTargetType(m, overrides);
                     final Class<?>[] argumentTypes = determineArgumentTypes(m, overrides);
                     final MethodHandle rebound = convertMethod(m, lookup);
@@ -58,7 +58,7 @@ public final class AdaptsRegistrar {
         ));
     }
 
-    private static Class<?> loudlyConstrained(
+    private static Class<?> constrainedTarget(
             final Class<?> override, final Class<?> limiting,
             final String errorFormat, final Object objectionable) {
         if (allows(override, limiting)) {
@@ -67,23 +67,24 @@ public final class AdaptsRegistrar {
         throw becauseIllegal(errorFormat, objectionable);
     }
 
-    private static Class<?> determineSourceType(final Method adapter, final Adapts overrides) {
-        final Class<?> realSource = adapter.getDeclaringClass();
-        final Class<?> overSource = overrides.source();
-        if (Adapts.class.equals(overSource)) {
-            return realSource;
-        }
-        return loudlyConstrained(overSource, realSource, "Invalid source specification for %s", adapter);
-    }
-
     private static Class<?> determineTargetType(final Method adapter, final Adapts overrides) {
         final Class<?> realReturn = adapter.getReturnType();
         final Class<?> overReturn = overrides.target();
         if (Adapts.class.equals(overReturn)) {
             return realReturn;
         }
-        return loudlyConstrained(overReturn, realReturn, "Invalid target specification for %s", adapter);
+        return constrainedTarget(overReturn, realReturn, "Invalid target specification for %s", adapter);
     }
+
+    private static Class<?> constrainedArgument(
+            final Class<?> override, final Class<?> limiting,
+            final String errorFormat, final Object objectionable) {
+        if (allows(limiting, override)) {
+            return override;
+        }
+        throw becauseIllegal(errorFormat, objectionable);
+    }
+
 
     private static Class<?>[] determineArgumentTypes(final Method adapter, final Adapts overrides) {
         final Class<?>[] realArgs = adapter.getParameterTypes();
@@ -96,7 +97,7 @@ public final class AdaptsRegistrar {
         }
         final Class<?>[] combinedArgs = new Class[realArgs.length];
         IntStream.range(0, combinedArgs.length).forEach(i ->
-                combinedArgs[i] = loudlyConstrained(overArgs[i], realArgs[i], "Invalid argument type at %s", i)
+                combinedArgs[i] = constrainedArgument(overArgs[i], realArgs[i], "Invalid argument type at %s", i)
         );
         return combinedArgs;
     }
