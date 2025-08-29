@@ -1,14 +1,13 @@
 package net.bzethmayr.lopitol.types.meta;
 
+import com.sun.source.doctree.InlineTagTree;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
+import net.zethmayr.fungu.test.Irrelevant;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.ParameterizedType;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static net.bzethmayr.lopitol.types.meta.TypeToken.reifiableFromToken;
 import static net.zethmayr.fungu.core.SuppressionConstants.LOCAL_CONVENTION;
@@ -100,4 +99,22 @@ class TypeTokenTest {
         assertNotNull(result);
     }
 
+    @Test
+    void asSupertype_whenTokenFromSubclassToken_equalsSuperToken() {
+        final TypeToken<Collection<Irrelevant>> superToken = new TypeReference<>() {};
+        final TypeToken<List<Irrelevant>> underTest = new TypeReference<>() {};
+
+        final TypeToken<? super List<Irrelevant>> result = underTest.asSupertype(Collection.class);
+
+        assertThat(result.getType(), equalTo(superToken.getType()));
+    }
+
+    @Test
+    void isAssignableFrom_whenRelatedInterfaces_reportsNoncommutativeAssignability() {
+        final TypeToken<Collection<Irrelevant>> topToken = new TypeReference<>() {};
+        final TypeToken<LinkedList<Irrelevant>> bottomToken = new TypeReference<>() {};
+
+        assertTrue(topToken.isAssignableFrom(bottomToken));
+        assertFalse(bottomToken.isAssignableFrom(topToken));
+    }
 }

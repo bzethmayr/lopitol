@@ -4,7 +4,11 @@
  * and
  * {@link net.bzethmayr.lopitol.capabilities.adaptability.Adaptable#adaptTo(java.lang.Class, java.lang.Object...) related}.
  * Full credit to Apache Sling for the notion<!-- for raw types without arguments using a tightly bound registry-->.
- * This implementation differs in supporting source and target type parameterization.
+ * This implementation differs in supporting source and target type parameterization and registry customization.
+ * Interfaces extending {@link net.bzethmayr.lopitol.capabilities.adaptability.Adaptable Adaptable}
+ * provide for ad-hoc through type-parameterized and registered bolt-on usage over an injected registry.
+ * Classes extending {@link net.bzethmayr.lopitol.capabilities.adaptability.extension.StaticallyRegisteringAdaptable StaticallyRegisteringAdaptable}
+ * provide for usage by subclasses over a built-in registry.
  */
 @StealMe
 package net.bzethmayr.lopitol.capabilities.adaptability;

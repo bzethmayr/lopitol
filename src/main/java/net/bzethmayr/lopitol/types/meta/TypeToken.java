@@ -1,8 +1,13 @@
 package net.bzethmayr.lopitol.types.meta;
 
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
+import net.bzethmayr.lopitol.types.meta.TypeMappingHelper.VarKey;
 
+import java.lang.reflect.*;
+import java.util.HashMap;
+import java.util.Map;
+
+import static net.bzethmayr.lopitol.types.meta.TypeMappingHelper.*;
+import static net.bzethmayr.lopitol.types.meta.TypeMappingHelper.substituteTypeParameters;
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.core.SuppressionConstants.CHECK_ASSURED;
 
@@ -33,9 +38,7 @@ public interface TypeToken<T> {
     @SuppressWarnings(CHECK_ASSURED)
     static <T> Class<T> reifiableFromToken(final TypeToken<T>  token) {
         final Type captured = token.getType();
-        return captured instanceof Class<?>
-                ? (Class<T>) captured
-                : (Class<T>) ((ParameterizedType) captured).getRawType();
+        return (Class<T>) TypeMappingHelper.rawFromType(captured);
     }
 
     /**
@@ -46,6 +49,14 @@ public interface TypeToken<T> {
      */
     static <T> TypeToken<T> from(final Class<T> erased) {
         return () -> erased;
+    }
+
+    static <T> TypeToken<T> from(final Type blank) {
+        return () -> blank;
+    }
+    // Check for assignability
+    default boolean isAssignableFrom(TypeToken<?> other) {
+        return isAssignable(this.getType(), other.getType());
     }
 
     /**
@@ -78,5 +89,41 @@ public interface TypeToken<T> {
         public Type getType() {
             return captured;
         }
+    }
+
+    default <U> TypeToken<? super T> asSupertype(Class<U> supertype) {
+        Class<?> raw = reifiableFromToken(this);
+        if (!supertype.isAssignableFrom(raw)) {
+            throw new IllegalArgumentException(supertype + " is not a supertype of " + raw);
+        }
+
+        Map<VarKey, Type> map = new HashMap<>();
+        Type current = this.getType();
+
+        // Seed from starting token
+        if (current instanceof ParameterizedType ptStart) {
+            addTypeBindings(raw, ptStart, map);
+        }
+
+        // Climb; at each hop, rebind the map to the hop's declaration
+        while (!raw.equals(supertype)) {
+            Type next = pickParentHop(raw, supertype);
+            if (next == null) break; // hit Object, defensive
+
+            if (next instanceof ParameterizedType ptHop) {
+                Class<?> nextRaw = (Class<?>) ptHop.getRawType();
+                addTypeBindings(nextRaw, ptHop, map);
+                raw = nextRaw;
+                current = ptHop;
+            } else {
+                // raw hop (no generics)
+                raw = (Class<?>) next;
+                current = next;
+            }
+        }
+
+        // Apply substitutions to the final view
+        Type resolved = substituteTypeParameters(current, map);
+        return TypeToken.from(resolved);
     }
 }

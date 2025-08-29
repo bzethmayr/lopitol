@@ -14,7 +14,6 @@ import static net.zethmayr.fungu.test.TestConstants.EXPECTED;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * This approach is available, but easily leads to circular references.

@@ -1,4 +1,7 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
-record Nowhere() implements Adaptable<Nowhere> {
+/**
+ * This is a test class for which no adaptations are possible.
+ */
+public record Nowhere() implements Adaptable<Nowhere> {
 }

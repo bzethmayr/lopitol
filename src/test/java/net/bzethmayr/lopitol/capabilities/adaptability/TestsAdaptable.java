@@ -7,7 +7,7 @@ import static net.zethmayr.fungu.test.MatcherFactory.has;
 import static net.zethmayr.fungu.test.MatcherFactory.hasNull;
 import static org.hamcrest.Matchers.is;
 
-interface TestsAdaptable {
+public interface TestsAdaptable {
     String ROOT_SYMBOL = "/";
 
     default Matcher<Adaptable<?>> hasNoObjectAdaptation() {

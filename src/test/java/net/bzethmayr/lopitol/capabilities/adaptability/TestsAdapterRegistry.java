@@ -1,6 +1,8 @@
 package net.bzethmayr.lopitol.capabilities.adaptability;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
+import net.bzethmayr.lopitol.capabilities.adaptability.registry.AdapterRegistry;
+import net.bzethmayr.lopitol.capabilities.adaptability.registry.ListsAdapterRegistry;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import org.hamcrest.Matcher;
 
