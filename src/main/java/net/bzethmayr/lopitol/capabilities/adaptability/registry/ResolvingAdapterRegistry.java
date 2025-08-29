@@ -54,10 +54,11 @@ public final class ResolvingAdapterRegistry implements AdapterRegistry<Resolving
                 () -> wrapped.findAdaptation(source, target),
                 () -> {
                     final LinkedList<Adaptation<S, T>> found = new LinkedList<>();
-                    TypeToken<S> sourceCursor = source;
                     final Class<?>[] sourcePath = hints.get(reifiableFromToken(source)).getUpBranches();
                     final Consumer<Adaptation<S, T>> memoizer = memoizeFor(source, target);
+                    TypeToken<S> sourceCursor = source;
                     for (int i = 0; i < sourcePath.length; i++) {
+                        sourceCursor = (TypeToken<S>) sourceCursor.asSupertype(sourcePath[i]);
                         final Collection<Type> targets = listing.getTargetsFrom(sourceCursor);
                         for (final Type candidate : targets) {
                             final TypeToken<?> token = TypeToken.from(candidate);
@@ -68,9 +69,7 @@ public final class ResolvingAdapterRegistry implements AdapterRegistry<Resolving
                         }
                         if (found.size() == 1) {
                             return upon(found.getFirst(), memoizer);
-                        } else if (found.isEmpty()) {
-                            sourceCursor = (TypeToken<S>) sourceCursor.asSupertype(sourcePath[i]);
-                        } else {
+                        } else if (!found.isEmpty()) {
                             return upon(new AmbiguousAdaptation<>(found), memoizer);
                         }
                     }
