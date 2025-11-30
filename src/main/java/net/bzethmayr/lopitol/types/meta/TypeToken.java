@@ -51,10 +51,22 @@ public interface TypeToken<T> {
         return () -> erased;
     }
 
+    /**
+     * Returns a reference to an arbitrary type.
+     * @param blank a Type instance
+     * @return a type token
+     * @param <T> the type represented
+     */
     static <T> TypeToken<T> from(final Type blank) {
         return () -> blank;
     }
-    // Check for assignability
+
+    /**
+     * Returns true if the type of this reference could be assigned
+     * from the type of the candidate reference.
+     * @param other a candidate reference
+     * @return true if assignable, else false
+     */
     default boolean isAssignableFrom(TypeToken<?> other) {
         return isAssignable(this.getType(), other.getType());
     }
@@ -97,7 +109,7 @@ public interface TypeToken<T> {
             throw new IllegalArgumentException(supertype + " is not a supertype of " + raw);
         }
 
-        Map<VarKey, Type> map = new HashMap<>();
+        final Map<VarKey, Type> map = new HashMap<>();
         Type current = this.getType();
 
         // Seed from starting token

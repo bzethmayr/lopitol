@@ -1,8 +1,8 @@
 package net.bzethmayr.lopitol.capabilities.adaptability.registry;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
-import net.bzethmayr.lopitol.capabilities.adaptability.Nowhere;
 import net.bzethmayr.lopitol.capabilities.adaptability.TestsAdapterRegistry;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Type;
@@ -58,7 +58,7 @@ class MappingAdapterRegistryTest implements TestsAdapterRegistry {
     @Test
     void adaptTo_listsAdapterRegistry_whenMoreInternalCorruption_listsSources() {
         final Evil evil = new Evil();
-        evil.root.put(Nowhere.class, null);
+        evil.root.put(TestsWithAdaptables.Nowhere.class, null);
         underTest = new MappingAdapterRegistry<>(() -> evil.root, () -> evil.branch);
 
         assertThat(underTest, hasListing(listsSources(ListsAdapterRegistry.class, hasSize(1))));

@@ -4,7 +4,6 @@ import net.bzethmayr.lopitol.capabilities.adaptability.annotation.Adapts;
 import net.bzethmayr.lopitol.capabilities.adaptability.extension.DynamicallyRegisteringAdaptable;
 import net.bzethmayr.lopitol.capabilities.adaptability.registry.AdapterRegistry;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -15,16 +14,13 @@ import java.util.Objects;
  */
 public class TimeframeFactory implements DynamicallyRegisteringAdaptable<TimeframeFactory> {
     private final AdapterRegistry<?> adapterRegistry;
-    private final Clock clock;
 
     /**
      * Creates a new factory using the given clock and registry.
-     * @param clock the clock used by this factory and all timeframes it creates.
      * @param adapterRegistry the adapter registry
      */
-    public TimeframeFactory(final Clock clock, final AdapterRegistry<?> adapterRegistry) {
+    public TimeframeFactory(final AdapterRegistry<?> adapterRegistry) {
         this.adapterRegistry = adapterRegistry;
-        this.clock = clock;
     }
 
     @Override
@@ -33,18 +29,18 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
     }
 
     private static abstract class TimeframeBase implements HasStartAndEnd {
-        protected final Clock clock;
         protected final AdapterRegistry<?> adapterRegistry;
+        protected final TimeframeFactory factory;
 
-        protected TimeframeBase(final Clock clock, final AdapterRegistry<?> adapterRegistry) {
-            this.clock = clock;
+        public abstract TimeframeFactory getSourceFactory();
+        public abstract AdapterRegistry<?> getSourceRegistry();
+
+        protected TimeframeBase(final AdapterRegistry<?> adapterRegistry, final TimeframeFactory factory) {
             this.adapterRegistry = adapterRegistry;
+            this.factory = factory;
         }
         public AdapterRegistry<?> getAdapterRegistry() {
             return adapterRegistry;
-        }
-        public Clock getClock() {
-            return clock;
         }
         @Override
         public boolean equals(final Object other) {
@@ -65,8 +61,9 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
         private final Instant start;
         private final Instant end;
 
-        public ImmutableTimeframe(final Clock clock, final AdapterRegistry<?> adapterRegistry, final Instant start, final Instant end) {
-            super(clock, adapterRegistry);
+        public ImmutableTimeframe(final AdapterRegistry<?> adapterRegistry, final TimeframeFactory factory,
+                                  final Instant start, final Instant end) {
+            super(adapterRegistry, factory);
             this.start = start;
             this.end = end;
         }
@@ -80,6 +77,18 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
         public Instant getEnd() {
             return end;
         }
+
+        @Override
+        @Adapts
+        public TimeframeFactory getSourceFactory() {
+            return factory;
+        }
+
+        @Override
+        @Adapts
+        public AdapterRegistry<?> getSourceRegistry() {
+            return adapterRegistry;
+        }
     }
 
     /**
@@ -90,7 +99,7 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
      * @return a read-only timeframe
      */
     public ImmutableTimeframe immutable(final Instant start, final Instant end) {
-        return new ImmutableTimeframe(clock, adapterRegistry, start, end);
+        return new ImmutableTimeframe(adapterRegistry, this, start, end);
     }
 
     /**
@@ -100,8 +109,9 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
         private Instant start;
         private Instant end;
 
-        public MutableTimeframe(final Clock clock, final AdapterRegistry<?> adapterRegistry, final Instant start, final Instant end) {
-            super(clock, adapterRegistry);
+        public MutableTimeframe(final AdapterRegistry<?> adapterRegistry, final TimeframeFactory factory,
+                                final Instant start, final Instant end) {
+            super(adapterRegistry, factory);
             this.start = start;
             this.end = end;
         }
@@ -125,6 +135,18 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
         public void setEnd(final Instant end) {
             this.end = end;
         }
+
+        @Override
+        @Adapts
+        public TimeframeFactory getSourceFactory() {
+            return factory;
+        }
+
+        @Override
+        @Adapts
+        public AdapterRegistry<?> getSourceRegistry() {
+            return adapterRegistry;
+        }
     }
 
     /**
@@ -135,7 +157,7 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
      * @return a mutable timeframe.
      */
     public MutableTimeframe mutable(final Instant start, final Instant end) {
-        return new MutableTimeframe(clock, adapterRegistry, start, end);
+        return new MutableTimeframe(adapterRegistry, this, start, end);
     }
 
     /**
@@ -144,7 +166,7 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
      * @return a mutable timeframe.
      */
     public MutableTimeframe mutable() {
-        return new MutableTimeframe(clock, adapterRegistry, null, null);
+        return new MutableTimeframe(adapterRegistry, this, null, null);
     }
 
     /**
@@ -197,5 +219,15 @@ public class TimeframeFactory implements DynamicallyRegisteringAdaptable<Timefra
     @Adapts
     public static MutableTimeframe mutableFrom(final Timeframe timeframe, final TimeframeFactory factory) {
         return factory.mutableFrom(timeframe);
+    }
+
+    @Adapts
+    public static TimeframeFactory factoryFrom(final Timeframe timeframe, final TimeframeFactory factory) {
+        return factory;
+    }
+
+    @Adapts
+    public static AdapterRegistry<?> registryFrom(final Timeframe timeframe, final TimeframeFactory factory) {
+        return factory.getAdapterRegistry();
     }
 }

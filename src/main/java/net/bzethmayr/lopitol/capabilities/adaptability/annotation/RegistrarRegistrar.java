@@ -22,6 +22,20 @@ public final class RegistrarRegistrar {
                 .filter(m -> m.getParameterCount() == 1);
     }
 
+    private static void invokeRegistrars(
+            final Object targetInstance, final Stream<Method> registrars, final AdapterRegistry<?> registry
+    ) {
+        registrars.forEach(m -> {
+            try {
+                m.invoke(targetInstance, registry);
+            } catch (final InvocationTargetException ite) {
+                throw becauseSunken(ite.getCause());
+            } catch (final IllegalAccessException iae) {
+                throw becauseSunken(iae);
+            }
+        });
+    }
+
     /**
      * Runs static methods
      * marked with {@link RegistersAdaptations},
@@ -33,17 +47,13 @@ public final class RegistrarRegistrar {
     public static <S> void callStaticRegistrars(
             final Class<S> sourceClass, final AdapterRegistry<?> registry
     ) {
-        basicCandidates(sourceClass)
-                .filter(m -> Modifier.isStatic(m.getModifiers()))
-                .forEach(m -> {
-                    try {
-                        m.invoke(null, registry);
-                    } catch (final InvocationTargetException ite) {
-                        throw becauseSunken(ite.getCause());
-                    } catch (final IllegalAccessException iae) {
-                        throw becauseSunken(iae);
-                    }
-                });
+        invokeRegistrars(
+                null,
+                basicCandidates(sourceClass)
+                    .filter(m -> Modifier.isStatic(m.getModifiers())),
+                registry
+        );
+
     }
 
     /**
@@ -58,15 +68,10 @@ public final class RegistrarRegistrar {
             final S sourceInstance, final AdapterRegistry<?> registry
     ) {
         final Class<?> sourceClass = sourceInstance.getClass();
-        basicCandidates(sourceClass)
-                .forEach(m -> {
-                    try {
-                        m.invoke(sourceInstance, registry);
-                    } catch (final InvocationTargetException ite) {
-                        throw becauseSunken(ite.getCause());
-                    } catch (final IllegalAccessException iae) {
-                        throw becauseSunken(iae);
-                    }
-                });
+        invokeRegistrars(
+                sourceInstance,
+                basicCandidates(sourceClass),
+                registry
+        );
     }
 }

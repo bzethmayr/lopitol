@@ -69,14 +69,21 @@ public final class AdaptsMethodRegistrar {
         return constrainedArgument(overSource, realSource, "Invalid source specification for %s", adapter);
     }
 
+    private static void checkSourceType(final Class<?> sourceType) {
+        if (!allows(Adaptable.class, sourceType)) {
+            throw becauseIllegal("%s is not an adaptable source", sourceType);
+        }
+    }
+
     private static <S extends Adaptable<S>, T> void bindStaticAdapter(
             final Method adapter, final Adapts overrides, final Lookup lookup, final AdapterRegistry<?> registry
     ) {
         final Class<?>[] realArgs = adapter.getParameterTypes();
         if (realArgs.length == 0) {
-            return;
+            throw becauseIllegal("Nothing to adapt at %s", adapter);
         }
         final Class<?> sourceType = determineStaticSourceType(adapter, overrides);
+        checkSourceType(sourceType);
         final Class<?> targetType = determineTargetType(adapter, overrides);
         final Class<?>[] additionalArgumentTypes = new Class<?>[realArgs.length - 1];
         System.arraycopy(realArgs, 1, additionalArgumentTypes, 0, additionalArgumentTypes.length);
@@ -89,9 +96,7 @@ public final class AdaptsMethodRegistrar {
             final Method adapter, final Adapts overrides, final Lookup lookup, final AdapterRegistry<?> registry
     ) {
         final Class<?> sourceType = adapter.getDeclaringClass();
-        if (!allows(Adaptable.class, sourceType)) {
-            throw becauseIllegal("Can only bind to adaptable source");
-        }
+        checkSourceType(sourceType);
         final Class<?> targetType = determineTargetType(adapter, overrides);
         final Class<?>[] argumentTypes = determineArgumentTypes(adapter.getParameterTypes(), overrides);
         final MethodHandle rebound = convertMethod(adapter, lookup);
@@ -129,6 +134,9 @@ public final class AdaptsMethodRegistrar {
 
     private static Class<?> determineTargetType(final Method adapter, final Adapts overrides) {
         final Class<?> realReturn = adapter.getReturnType();
+        if (void.class.equals(realReturn)) {
+            throw becauseIllegal("%s does not return a value", adapter);
+        }
         final Class<?> overReturn = overrides.target();
         if (Adapts.class.equals(overReturn)) {
             return realReturn;

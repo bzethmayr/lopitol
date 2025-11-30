@@ -1,5 +1,6 @@
 package net.bzethmayr.lopitol.types.time;
 
+import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable;
 import net.bzethmayr.lopitol.capabilities.adaptability.annotation.AdaptsMethodRegistrar;
 import net.bzethmayr.lopitol.capabilities.adaptability.extension.ParameterRebinder;
 import net.bzethmayr.lopitol.capabilities.adaptability.registry.AdapterRegistry;
@@ -11,7 +12,6 @@ import net.bzethmayr.lopitol.types.time.TimeframeFactory.MutableTimeframe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 
@@ -31,7 +31,7 @@ class TimeframeTest {
             new LocalAdapterRegistry(),
             bindFromContextClasses(context)
     ));
-    private final TimeframeFactory factory = new TimeframeFactory(Clock.systemUTC(), registry);
+    private final TimeframeFactory factory = new TimeframeFactory(registry);
 
     private final Timeframe indefiniteFrame = factory.immutable(null, null);
     private final Instant future = Instant.now().plus(1L, DAYS);
@@ -56,23 +56,27 @@ class TimeframeTest {
     }
 
     @Test
-    void compareTo_placesIndefiniteBeforeFuture() {
+    void compareTo_placesFutureWithinIndefiniteFrame() {
         final Timeframe futureStart = factory.immutable(future, null);
         final Timeframe futureEnd = factory.immutable(null, future);
 
+        assertThat(futureStart.compareTo(futureEnd), is(1));
+        assertThat(futureEnd.compareTo(futureStart), is(-1));
         assertThat(indefiniteFrame.compareTo(futureStart), is(-1));
         assertThat(futureStart.compareTo(indefiniteFrame), is(1));
-        assertThat(indefiniteFrame.compareTo(futureEnd), is(-1));
-        assertThat(futureEnd.compareTo(indefiniteFrame), is(1));
+        assertThat(indefiniteFrame.compareTo(futureEnd), is(1));
+        assertThat(futureEnd.compareTo(indefiniteFrame), is(-1));
     }
 
     @Test
-    void compareTo_placesIndefiniteAfterPast() {
+    void compareTo_placesPastWithinIndefiniteFrame() {
         final Timeframe pastStart = factory.immutable(past, null);
         final Timeframe pastEnd = factory.immutable(null, past);
 
-        assertThat(indefiniteFrame.compareTo(pastStart), is(1));
-        assertThat(pastStart.compareTo(indefiniteFrame), is(-1));
+        assertThat(pastStart.compareTo(pastEnd), is(1));
+        assertThat(pastEnd.compareTo(pastStart), is(-1));
+        assertThat(indefiniteFrame.compareTo(pastStart), is(-1));
+        assertThat(pastStart.compareTo(indefiniteFrame), is(1));
         assertThat(indefiniteFrame.compareTo(pastEnd), is(1));
         assertThat(pastEnd.compareTo(indefiniteFrame), is(-1));
     }
@@ -106,8 +110,8 @@ class TimeframeTest {
 
     @Test
     void adaptTo_immutableImplementation_whenAdaptersRegistered_returnsImmutable() {
-        final Timeframe mutable = factory.mutable();
-        final Timeframe immutable = factory.immutable(null, null);
+        final Timeframe mutable = factory.mutable(past, future);
+        final Timeframe immutable = factory.immutable(past, future);
 
         final ImmutableTimeframe copied = immutable.adaptTo(ImmutableTimeframe.class);
         final ImmutableTimeframe translated = mutable.adaptTo(ImmutableTimeframe.class);
@@ -122,5 +126,21 @@ class TimeframeTest {
         ));
     }
 
-    //TODO prove relative order is stable over time
+    @Test
+    void adaptTo_timeframeFactory_returnsFactory() {
+        final Timeframe immutable = factory.immutable(past, future);
+
+        final TimeframeFactory result = immutable.adaptTo(TimeframeFactory.class);
+
+        assertThat(result, sameInstance(factory));
+    }
+
+    @Test
+    void adaptTo_adapterRegistry_returnsRegistry() {
+        final Timeframe immutable = factory.immutable(past, future);
+
+        final AdapterRegistry<?> result = immutable.adaptTo(AdapterRegistry.class);
+
+        assertThat(result, sameInstance(registry));
+    }
 }

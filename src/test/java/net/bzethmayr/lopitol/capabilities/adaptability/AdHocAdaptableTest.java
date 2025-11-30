@@ -94,7 +94,7 @@ class AdHocAdaptableTest implements TestsAdaptable {
 
     @Test
     void adaptTo_fromNowhere_toClass_returnsNull() {
-        final Nowhere underTest = new Nowhere();
+        final TestsWithAdaptables.Nowhere underTest = new TestsWithAdaptables.Nowhere();
 
         assertThat(underTest, allOf(
                 adaptsToNull(String.class), adaptsToNull(new TypeReference<String>() {})

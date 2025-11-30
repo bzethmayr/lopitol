@@ -117,4 +117,8 @@ class TypeTokenTest {
         assertTrue(topToken.isAssignableFrom(bottomToken));
         assertFalse(bottomToken.isAssignableFrom(topToken));
     }
+
+    //TODO asSupertype not a supertype (reachable?)
+    //TODO asSupertype ascent hits Object (reachable?)
+
 }

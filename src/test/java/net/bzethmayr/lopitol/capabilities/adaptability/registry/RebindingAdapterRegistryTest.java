@@ -1,21 +1,26 @@
 package net.bzethmayr.lopitol.capabilities.adaptability.registry;
 
-import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable;
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.Adaptation;
 import net.bzethmayr.lopitol.capabilities.adaptability.TestParameterizedDynamic;
 import net.bzethmayr.lopitol.capabilities.adaptability.TestsAdapterRegistry;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables.RegisteringTestRoot;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables.RegisteringTestTrunk;
 import net.bzethmayr.lopitol.capabilities.adaptability.extension.ParameterRebinder;
 import net.bzethmayr.lopitol.capabilities.adaptability.extension.SelfRegisteringAdaptable;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.hasArgs;
+import static net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.noArgs;
 import static net.bzethmayr.lopitol.capabilities.adaptability.extension.ParameterRebinder.*;
 import static net.zethmayr.fungu.CoalescenceHelper.coalesced;
 import static net.zethmayr.fungu.UponHelper.with;
@@ -26,42 +31,16 @@ import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+@ExtendWith(TestsWithAdaptables.class)
 class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
 
     AdapterRegistry<?> underTest;
     ClassContext contextValues;
-    TestRoot root;
+    RegisteringTestRoot root;
 
-    private record TestRoot(AdapterRegistry<?> getAdapterRegistry) implements SelfRegisteringAdaptable<TestRoot> {
-
-        @Override
-        public void registerAdaptations() {
-            registerSelfAdaptation(String.class, x -> ROOT_SYMBOL);
-        }
-    }
-
-    private record TestTrunk(AdapterRegistry<?> getAdapterRegistry, String name)
-            implements SelfRegisteringAdaptable<TestTrunk> {
-        private static final Map<String, TestTrunk> NAMED_TRUNKS = new HashMap<>();
-        private static void resetTrunksForNextTest() {
-            NAMED_TRUNKS.clear();
-        }
-
-        @Override
-        public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, TestTrunk.class, hasArgs((s, a) ->
-                            NAMED_TRUNKS.computeIfAbsent((String) a[1], k -> new TestTrunk((AdapterRegistry<?>) a[0], k)),
-                    AdapterRegistry.class, String.class)); // assumes registry injection and string provision
-            getAdapterRegistry().registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, s -> NAMED_TRUNKS.keySet());
-            registerSelfAdaptation(TestRoot.class, hasArgs((x, a) ->
-                        (TestRoot) a[0],
-                    TestRoot.class)); // assumes injection from context
-            registerSelfAdaptation(String.class, hasArgs(
-                    (s, a) ->
-                            ((TestRoot) a[0]).adaptTo(String.class) + s.name(),
-                    TestRoot.class // assumes injection from context
-            ));
-        }
+    @AfterEach
+    void resetSynonyms() {
+        TestSynonym.resetSynonymsForNextTest();
     }
 
     private record TestSynonym(AdapterRegistry<?> getAdapterRegistry, String term, String synonym)
@@ -74,7 +53,7 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
 
         @Override
         public void registerAdaptations() {
-            getAdapterRegistry().registerAdaptation(TestRoot.class, TestSynonym.class, hasArgs((s, a) -> {
+            getAdapterRegistry().registerAdaptation(RegisteringTestRoot.class, TestSynonym.class, hasArgs((s, a) -> {
                 final String term = (String)a[1];
                 final String synonym = (String)a[2];
                 return coalesced(
@@ -96,7 +75,7 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
     }
 
     @BeforeEach
-    void setUpUnderTest() {
+    void setUpUnderTest(final TestsWithAdaptables adaptables) {
         contextValues = simpleContext(ConcurrentHashMap::new);
         underTest = new RebindingAdapterRegistry(
                 new ConcurrentAdapterRegistry(),
@@ -105,16 +84,16 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
                 nullFillMissingArguments(),
                 loudlyCheckTypes()
         );
-        rebindTestClasses();
+        rebindTestClasses(adaptables);
     }
 
-    void rebindTestClasses() {
+    void rebindTestClasses(final TestsWithAdaptables adaptables) {
         contextValues.setIntoContext(AdapterRegistry.class, underTest);
-        root = new TestRoot(underTest);
-        contextValues.setIntoContext(TestRoot.class, root);
+        adaptables.setAdapterRegistry(underTest);
+        root = adaptables.registeringRoot();
+        contextValues.setIntoContext(RegisteringTestRoot.class, root);
         root.registerAdaptations();
-        TestTrunk.resetTrunksForNextTest();
-        final TestTrunk registeringTrunk = new TestTrunk(underTest, UNEXPECTED);
+        final RegisteringTestTrunk registeringTrunk = adaptables.registeringTrunk(UNEXPECTED);
         registeringTrunk.registerAdaptations();
         final TestSynonym registeringSynonym = new TestSynonym(underTest, null, null);
         registeringSynonym.registerAdaptations();
@@ -123,7 +102,7 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
     @Test
     void adaptTo_fromRegistry_toLists_returnsLists() {
 
-        assertThat(underTest, hasListing(listsTargets(TestRoot.class, hasSize(4))));
+        assertThat(underTest, hasListing(listsTargets(RegisteringTestRoot.class, hasSize(4))));
     }
 
     @Test
@@ -140,26 +119,26 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
 
     @Test
     void adaptTo_fromRoot_toSetString_whenSome_returnsNames() {
-        final List<TestTrunk> trunks = Stream.of("first", "second", "third")
-                .map(n -> root.adaptTo(TestTrunk.class, n))
+        final List<RegisteringTestTrunk> trunks = Stream.of("first", "second", "third")
+                .map(n -> root.adaptTo(RegisteringTestTrunk.class, n))
                 .toList();
-        final String[] expectedNames = trunks.stream().map(TestTrunk::name).toArray(String[]::new);
+        final String[] expectedNames = trunks.stream().map(RegisteringTestTrunk::getName).toArray(String[]::new);
 
         assertThat(root, adaptsTo(new TypeReference<Set<String>>() {}, containsInAnyOrder(expectedNames)));
     }
 
     @Test
-    void adaptTo_fromTrunk_toRoot_givenNothing_returnsRoot() {
-        final TestTrunk underTest = new TestTrunk(this.underTest, EXPECTED);
+    void adaptTo_fromTrunk_toRoot_givenNothing_returnsRoot(final TestsWithAdaptables adaptables) {
+        final RegisteringTestTrunk underTest = adaptables.registeringTrunk(EXPECTED);
 
-        assertThat(underTest, adaptsTo(TestRoot.class, sameInstance(root)));
+        assertThat(underTest, adaptsTo(RegisteringTestRoot.class, sameInstance(root)));
     }
 
     @Test
     void adaptTo_fromRoot_toTrunk_givenString_returnsTrunk() {
 
-        assertThat(root.adaptTo(TestTrunk.class, EXPECTED), allOf(
-                has(TestTrunk::name, EXPECTED),
+        assertThat(root.adaptTo(RegisteringTestTrunk.class, EXPECTED), allOf(
+                has(RegisteringTestTrunk::getName, EXPECTED),
                 adaptsTo(String.class, is(ROOT_SYMBOL + EXPECTED))
         ));
     }
@@ -170,8 +149,8 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
     @Test
     void adaptTo_fromRoot_toTrunk_givenObject_rebindsToAllowedNull_returnsNullTrunk() {
 
-        assertThat(root.adaptTo(TestTrunk.class, NOT_EVEN_WRONG), allOf(
-                has(TestTrunk::name, is(NULL_STRING)),
+        assertThat(root.adaptTo(RegisteringTestTrunk.class, NOT_EVEN_WRONG), allOf(
+                has(RegisteringTestTrunk::getName, is(NULL_STRING)),
                 adaptsTo(String.class, is(ROOT_SYMBOL + NULL_STRING))
         ));
     }
@@ -179,8 +158,8 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
     @Test
     void adaptTo_fromRoot_toTrunk_givenAllowedNullString_returnsNullTrunk() {
 
-        assertThat(root.adaptTo(TestTrunk.class, NULL_STRING), allOf(
-                has(TestTrunk::name, is(NULL_STRING)),
+        assertThat(root.adaptTo(RegisteringTestTrunk.class, NULL_STRING), allOf(
+                has(RegisteringTestTrunk::getName, is(NULL_STRING)),
                 adaptsTo(String.class, is(ROOT_SYMBOL + NULL_STRING))
         ));
     }
@@ -188,13 +167,13 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
     @Test
     void adaptTo_fromRoot_toTrunk_givenDefaultedMissingString_returnsNullTrunk() {
 
-        assertThat(root, adaptsTo(TestTrunk.class, allOf(
-                has(TestTrunk::name, NULL_STRING),
+        assertThat(root, adaptsTo(RegisteringTestTrunk.class, allOf(
+                has(RegisteringTestTrunk::getName, NULL_STRING),
                 adaptsTo(String.class, is(ROOT_SYMBOL + NULL_STRING))
         )));
     }
 
-    void setUpUnderTestDifferently() {
+    void setUpUnderTestDifferently(final TestsWithAdaptables adaptables) {
         /*
          * Whether or not this choice is safe depends strongly on application structure,
          * particularly threading.
@@ -211,7 +190,8 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
                 bindFromContextClasses(contextValues),
                 rejectNullArguments(),
                 loudlyCheckTypes());
-        rebindTestClasses();
+        adaptables.setAdapterRegistry(underTest);
+        rebindTestClasses(adaptables);
     }
 
     @Test
@@ -222,36 +202,36 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
     }
 
     @Test
-    void adaptTo_fromRoot_toTrunk_givenRejectedNullString_throws() {
-        setUpUnderTestDifferently();
+    void adaptTo_fromRoot_toTrunk_givenRejectedNullString_throws(final TestsWithAdaptables adaptables) {
+        setUpUnderTestDifferently(adaptables);
 
         assertThrows(IllegalArgumentException.class, () ->
-                root.adaptTo(TestTrunk.class, NULL_STRING));
+                root.adaptTo(RegisteringTestTrunk.class, NULL_STRING));
     }
 
     @Test
-    void adaptTo_fromRoot_toTrunk_givenObject_rebindsToRejectedNull_throws() {
-        setUpUnderTestDifferently();
+    void adaptTo_fromRoot_toTrunk_givenObject_rebindsToRejectedNull_throws(final TestsWithAdaptables adaptables) {
+        setUpUnderTestDifferently(adaptables);
 
         assertThrows(IllegalArgumentException.class, () ->
-                root.adaptTo(TestTrunk.class, NOT_EVEN_WRONG));
+                root.adaptTo(RegisteringTestTrunk.class, NOT_EVEN_WRONG));
     }
 
     @Test
     void adaptTo_fromParameterized_toParameterized_givenTokens_returnsOnlyForRegistered() {
         final TypeToken<TestParameterizedDynamic<String>> sourceToken = new TypeReference<>() {};
-        final TypeToken<TestParameterizedDynamic<TestTrunk>> lookupToken = new TypeReference<>() {};
+        final TypeToken<TestParameterizedDynamic<RegisteringTestTrunk>> lookupToken = new TypeReference<>() {};
         final TestParameterizedDynamic<String> source = new TestParameterizedDynamic<>(sourceToken, underTest, SHIBBOLETH);
         source.registerSelfAdaptation(lookupToken, g -> new TestParameterizedDynamic<>(
                 lookupToken,
                 underTest,
-                root.adaptTo(TestTrunk.class, g.getValue())
+                root.adaptTo(RegisteringTestTrunk.class, g.getValue())
         ));
 
         assertThat(source, allOf(
                 adaptsToNull(sourceToken),
                 adaptsTo(lookupToken, allOf(
-                        has(TestParameterizedDynamic::getValue, has(TestTrunk::name, SHIBBOLETH)),
+                        has(TestParameterizedDynamic::getValue, has(RegisteringTestTrunk::getName, SHIBBOLETH)),
                         adaptsToNull(sourceToken),
                         adaptsToNull(lookupToken)
                 ))
@@ -267,47 +247,48 @@ class RebindingAdapterRegistryTest implements TestsAdapterRegistry {
         ));
     }
 
-    private void setUpUnderTestAlaCarte() {
+    private void setUpUnderTestAlaCarte(final TestsWithAdaptables adaptables) {
         underTest = new LocalAdapterRegistry();
+        adaptables.setAdapterRegistry(underTest);
         final ParameterRebinder noExtras = rejectExcessArguments();
-        underTest.registerAdaptation(TestRoot.class, String.class, ParameterRebinder.rebinds(Adaptable.noArgs((TestRoot x) -> ROOT_SYMBOL), noExtras));
+        underTest.registerAdaptation(RegisteringTestRoot.class, String.class, rebinds(noArgs((RegisteringTestRoot x) -> ROOT_SYMBOL), noExtras));
         final ClassContext context = simpleContext(HashMap::new);
         context.setIntoContext(AdapterRegistry.class, underTest);
         final ParameterRebinder contextBinder = bindFromContextClasses(context);
-        final Map<String, TestTrunk> enclosedTrunks = new HashMap<>();
+        final Map<String, RegisteringTestTrunk> enclosedTrunks = new HashMap<>();
         final ParameterRebinder noNulls = rejectNullArguments();
-        underTest.registerAdaptation(TestRoot.class, TestTrunk.class, rebinds(hasArgs((TestRoot s, Object[] a) ->
+        underTest.registerAdaptation(RegisteringTestRoot.class, RegisteringTestTrunk.class, rebinds(hasArgs((RegisteringTestRoot s, Object[] a) ->
                         enclosedTrunks.computeIfAbsent((String) a[1], k ->
-                                new TestTrunk((AdapterRegistry<?>) a[0], k)), AdapterRegistry.class, String.class),
+                                adaptables.registeringTrunk((AdapterRegistry<?>) a[0], k)), AdapterRegistry.class, String.class),
                 contextBinder, noNulls));
-        underTest.registerAdaptation(TestRoot.class, new TypeReference<Set<String>>() {}, rebinds(Adaptable.noArgs((TestRoot s) ->
+        underTest.registerAdaptation(RegisteringTestRoot.class, new TypeReference<Set<String>>() {}, rebinds(noArgs((RegisteringTestRoot s) ->
                 enclosedTrunks.keySet()), noExtras));
-        underTest.registerAdaptation(TestTrunk.class, TestRoot.class, rebinds(hasArgs(((TestTrunk x, Object[] a) ->
-                (TestRoot) a[0]), TestRoot.class), contextBinder));
-        root = new TestRoot(underTest);
-        context.setIntoContext(TestRoot.class, root);
-        underTest.registerAdaptation(TestTrunk.class, String.class, rebinds(hasArgs(((TestTrunk s, Object[] a) ->
-                ((TestRoot) a[0]).adaptTo(String.class) + s.name()), TestRoot.class), contextBinder));
+        underTest.registerAdaptation(RegisteringTestTrunk.class, RegisteringTestRoot.class, rebinds(hasArgs(((RegisteringTestTrunk x, Object[] a) ->
+                (RegisteringTestRoot) a[0]), RegisteringTestRoot.class), contextBinder));
+        root = new RegisteringTestRoot(underTest);
+        context.setIntoContext(RegisteringTestRoot.class, root);
+        underTest.registerAdaptation(RegisteringTestTrunk.class, String.class, rebinds(hasArgs(((RegisteringTestTrunk s, Object[] a) ->
+                ((RegisteringTestRoot) a[0]).adaptTo(String.class) + s.getName()), RegisteringTestRoot.class), contextBinder));
     }
 
     @Test
-    void adaptTo_fromRoot_toString_whenAlaCarte_returnsString() {
-        setUpUnderTestAlaCarte();
+    void adaptTo_fromRoot_toString_whenAlaCarte_returnsString(final TestsWithAdaptables adaptables) {
+        setUpUnderTestAlaCarte(adaptables);
 
         assertThat(root, adaptsToRootSymbol());
     }
 
     @Test
-    void adaptTo_fromTrunk_toRoot_whenAlaCarte_returnsRoot() {
-        setUpUnderTestAlaCarte();
-        final TestTrunk trunk = root.adaptTo(TestTrunk.class, EXPECTED);
+    void adaptTo_fromTrunk_toRoot_whenAlaCarte_returnsRoot(final TestsWithAdaptables adaptables) {
+        setUpUnderTestAlaCarte(adaptables);
+        final RegisteringTestTrunk trunk = root.adaptTo(RegisteringTestTrunk.class, EXPECTED);
 
-        assertThat(trunk, adaptsTo(TestRoot.class, sameInstance(root)));
+        assertThat(trunk, adaptsTo(RegisteringTestRoot.class, sameInstance(root)));
     }
 
     @Test
     void rebinds_whenNoBase_returnsEmpty() {
-        final Adaptation<TestRoot, String> underTest = rebinds(null);
+        final Adaptation<RegisteringTestRoot, String> underTest = rebinds(null);
 
         assertNull(underTest.apply(null, null));
     }

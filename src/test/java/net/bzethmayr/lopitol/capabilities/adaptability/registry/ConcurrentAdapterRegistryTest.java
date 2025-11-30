@@ -2,12 +2,15 @@ package net.bzethmayr.lopitol.capabilities.adaptability.registry;
 
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable;
 import net.bzethmayr.lopitol.capabilities.adaptability.TestsAdapterRegistry;
-import net.bzethmayr.lopitol.capabilities.adaptability.extension.DynamicallyRegisteringAdaptable;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables.DynamicTestRoot;
+import net.bzethmayr.lopitol.capabilities.adaptability.TestsWithAdaptables.DynamicTestTrunk;
 import net.bzethmayr.lopitol.capabilities.adaptability.extension.ParameterizedDynamicallyRegisteringAdaptable;
 import net.bzethmayr.lopitol.types.meta.TypeToken;
 import net.bzethmayr.lopitol.types.meta.TypeToken.TypeReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashMap;
 import java.util.List;
@@ -22,34 +25,29 @@ import static net.zethmayr.fungu.test.MatcherFactory.has;
 import static net.zethmayr.fungu.test.TestConstants.NOT_EVEN_WRONG;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+@ExtendWith(TestsWithAdaptables.class)
 class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
 
     ConcurrentAdapterRegistry underTest;
-    TestRoot root;
-
-    private record TestRoot(AdapterRegistry<?> getAdapterRegistry) implements DynamicallyRegisteringAdaptable<TestRoot> {
-    }
-
-    private record TestTrunk(AdapterRegistry<?> getAdapterRegistry,
-                             String name) implements DynamicallyRegisteringAdaptable<TestTrunk> {
-    }
+    DynamicTestRoot root;
 
     @BeforeEach
-    void setUpUnderTest() {
+    void setUpUnderTest(final TestsWithAdaptables adaptables) {
         underTest = new ConcurrentAdapterRegistry();
-        final Map<String, TestTrunk> enclosedTrunks = new HashMap<>();
-        underTest.registerAdaptation(TestRoot.class, TestTrunk.class, hasArgs(
+        adaptables.setAdapterRegistry(underTest);
+        final Map<String, DynamicTestTrunk> enclosedTrunks = new HashMap<>();
+        underTest.registerAdaptation(DynamicTestRoot.class, DynamicTestTrunk.class, hasArgs(
                 (s, a) ->
-                        enclosedTrunks.computeIfAbsent((String) a[0], k -> new TestTrunk(underTest, k)),
+                        enclosedTrunks.computeIfAbsent((String) a[0], adaptables::dynamicTrunk),
                 String.class
         ));
-        root = new TestRoot(underTest);
-        underTest.registerAdaptation(TestTrunk.class, TestRoot.class, x -> root);
-        underTest.registerAdaptation(TestRoot.class, String.class, x -> "/");
-        underTest.registerAdaptation(TestTrunk.class, String.class, t -> root.adaptTo(String.class) + t.name());
-        underTest.registerAdaptation(TestRoot.class, new TypeReference<Map<String, String>>() {
+        root = adaptables.dynamicRoot();
+        underTest.registerAdaptation(DynamicTestTrunk.class, DynamicTestRoot.class, x -> root);
+        underTest.registerAdaptation(DynamicTestRoot.class, String.class, x -> "/");
+        underTest.registerAdaptation(DynamicTestTrunk.class, String.class, t -> root.adaptTo(String.class) + t.getName());
+        underTest.registerAdaptation(DynamicTestRoot.class, new TypeReference<Map<String, String>>() {
                 }, x -> enclosedTrunks.entrySet().stream()
                 .collect(Collectors.toMap(Entry::getKey, e -> e.getValue().adaptTo(String.class)))
         );
@@ -61,9 +59,9 @@ class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
         };
         final Class<?> lookupRaw = Map.class;
 
-        assertThat(underTest, hasAdaptation(TestRoot.class, lookupToken));
-        assertThat(underTest, hasNoAdaptation(TestRoot.class, lookupRaw));
-        assertThat(underTest, hasNoAdaptation(TestRoot.class, HashMap.class));
+        assertThat(underTest, hasAdaptation(DynamicTestRoot.class, lookupToken));
+        assertThat(underTest, hasNoAdaptation(DynamicTestRoot.class, lookupRaw));
+        assertThat(underTest, hasNoAdaptation(DynamicTestRoot.class, HashMap.class));
     }
 
     @Test
@@ -73,10 +71,10 @@ class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
         final Class<String> lookupClass = String.class;
         final Class<?> lookupRaw = "".getClass();
 
-        assertThat(underTest, hasAdaptation(TestRoot.class, lookupClass));
-        assertThat(underTest, hasAdaptation(TestRoot.class, lookupToken));
-        assertThat(underTest, hasNoAdaptation(TestRoot.class, superToken));
-        assertThat(underTest, hasAdaptation(TestRoot.class, lookupRaw));
+        assertThat(underTest, hasAdaptation(DynamicTestRoot.class, lookupClass));
+        assertThat(underTest, hasAdaptation(DynamicTestRoot.class, lookupToken));
+        assertThat(underTest, hasNoAdaptation(DynamicTestRoot.class, superToken));
+        assertThat(underTest, hasAdaptation(DynamicTestRoot.class, lookupRaw));
     }
 
     private record TestGeneric<T>(
@@ -87,12 +85,12 @@ class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
 
     @Test
     void findAdaptation_givenSourceTokens_onlyFindsByTokens() {
-        underTest.registerAdaptation(new TypeReference<TestGeneric<Set<String>>>() {}, new TypeReference<Map<String, TestTrunk>>() {}, Adaptable.noArgs(
-                g -> g.value().stream().collect(Collectors.toMap(s -> s, s -> new TestTrunk(underTest, s)))));
+        underTest.registerAdaptation(new TypeReference<TestGeneric<Set<String>>>() {}, new TypeReference<Map<String, DynamicTestTrunk>>() {}, Adaptable.noArgs(
+                g -> g.value().stream().collect(Collectors.toMap(s -> s, s -> new DynamicTestTrunk(underTest, s)))));
         final TestGeneric<Set<String>> sourceInstance = new TestGeneric<>(
                 new TypeReference<>() {}, underTest, Set.of("first", "second", "third")
         );
-        final TypeToken<Map<String, TestTrunk>> lookupToken = new TypeReference<>() {};
+        final TypeToken<Map<String, DynamicTestTrunk>> lookupToken = new TypeReference<>() {};
 
         assertThat(underTest, hasAdaptation(new TypeReference<TestGeneric<Set<String>>>() {}, lookupToken));
         assertThat(underTest, hasNoAdaptation(TestGeneric.class, Map.class));
@@ -101,8 +99,8 @@ class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
         assertThat(sourceInstance, allOf(
                 adaptsTo(lookupToken, allOf(
                         aMapWithSize(3),
-                        has((Map<String, TestTrunk> m) -> m.get("first"), allOf(
-                                has(TestTrunk::name, "first"),
+                        has((Map<String, DynamicTestTrunk> m) -> m.get("first"), allOf(
+                                has(DynamicTestTrunk::getName, "first"),
                                 has(t -> t.adaptTo(String.class), "/first")
                         ))
                 )),
@@ -144,13 +142,13 @@ class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
     @Test
     void adaptTo_fromRoot_toTrunk_givenNothing_whenUnchecked_throwsAbe() {
 
-        assertThrows(ArrayIndexOutOfBoundsException.class, () -> root.adaptTo(TestTrunk.class));
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> root.adaptTo(DynamicTestTrunk.class));
     }
 
     @Test
     void adaptTo_fromRoot_toTrunk_givenObject_whenUnchecked_throwsCce() {
 
-        assertThrows(ClassCastException.class, () -> root.adaptTo(TestTrunk.class, NOT_EVEN_WRONG));
+        assertThrows(ClassCastException.class, () -> root.adaptTo(DynamicTestTrunk.class, NOT_EVEN_WRONG));
     }
 
     @Test
@@ -164,7 +162,7 @@ class ConcurrentAdapterRegistryTest implements TestsAdapterRegistry {
 
         assertThat(underTest, hasListing(allOf(
                 listsSources(ListsAdapterRegistry.class, hasItem(underTest.getClass())),
-                listsTargets(TestRoot.class, hasSize(3))
+                listsTargets(DynamicTestRoot.class, hasSize(3))
         )));
     }
 }

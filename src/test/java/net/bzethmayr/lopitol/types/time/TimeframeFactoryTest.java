@@ -18,7 +18,7 @@ import static org.mockito.Mockito.mock;
 class TimeframeFactoryTest {
 
     private AdapterRegistry<?> registry = mock();
-    private TimeframeFactory underTest = new TimeframeFactory(Clock.systemUTC(), registry);
+    private TimeframeFactory underTest = new TimeframeFactory(registry);
 
     @Test
     void mutable_givenNothing_returnsMutable() {

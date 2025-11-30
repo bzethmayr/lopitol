@@ -15,6 +15,7 @@ import java.util.Map;
 import static net.bzethmayr.lopitol.capabilities.adaptability.annotation.AdaptsMethodRegistrar.registerAdapterMethods;
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseIllegal;
 import static net.zethmayr.fungu.test.TestConstants.SHIBBOLETH;
+import static net.zethmayr.fungu.test.TestConstants.UNEXPECTED;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,33 +47,33 @@ class AdaptsMethodRegistrarTest implements TestsAdaptable {
         @Adapts
         public Object askName(final String name) {
             if (name.equals("/")) {
-                return "yes that is my name";
+                return "yes that is my getName";
             }
-            throw becauseIllegal("this is not my name");
+            throw becauseIllegal("this is not my getName");
         }
     }
 
-    private record TestTrunk(AdapterRegistry<?> registry,
-                             String name) implements DynamicallyRegisteringAdaptable<TestTrunk> {
+    private record TestTrunk(AdapterRegistry<?> registry, String name)
+            implements DynamicallyRegisteringAdaptable<TestTrunk> {
 
-            private static final Map<String, TestTrunk> TRUNKS = new HashMap<>();
+        private static final Map<String, TestTrunk> TRUNKS = new HashMap<>();
 
-            @Override
-            public AdapterRegistry<?> getAdapterRegistry() {
-                return registry;
-            }
-
-            private TestTrunk(final AdapterRegistry<?> registry, final String name) {
-                this.registry = registry;
-                TRUNKS.putIfAbsent(name, this);
-                this.name = name;
-            }
-
-            @Adapts
-            public String path(final TestRoot root) {
-                return root.adaptTo(String.class) + name;
-            }
+        @Override
+        public AdapterRegistry<?> getAdapterRegistry() {
+            return registry;
         }
+
+        private TestTrunk(final AdapterRegistry<?> registry, final String name) {
+            this.registry = registry;
+            TRUNKS.putIfAbsent(name, this);
+            this.name = name;
+        }
+
+        @Adapts
+        public String path(final TestRoot root) {
+            return root.adaptTo(String.class) + name;
+        }
+    }
 
     @BeforeEach
     void setUpRegistry() {
@@ -140,7 +141,7 @@ class AdaptsMethodRegistrarTest implements TestsAdaptable {
     void registerAdapterMethods_givenTypeVagary_registersAtVagueTypes() {
         registerAdapterMethods(Argumentative.class, registry);
         final Adaptable<?> source = new Argumentative(registry);
-        AdaptsMethodRegistrar.registerAdapterMethods(Argumentative.class, registry);
+        registerAdapterMethods(Argumentative.class, registry);
 
         assertThat(source, adaptsTo(Object.class, is(SHIBBOLETH)));
         assertThat(source, adaptsTo(AdapterRegistry.class, is(registry)));
@@ -228,5 +229,86 @@ class AdaptsMethodRegistrarTest implements TestsAdaptable {
         assertThat(target.adaptTo(String.class, "<", ">"), allOf(
                 startsWith("<"), endsWith(">")
         ));
+    }
+
+    private static class AdaptsNonAdaptables {
+        private String value;
+
+        AdaptsNonAdaptables(final String value) {
+            this.value = value;
+        }
+
+        @Adapts
+        public static AdaptsNonAdaptables fromString(final String notAdaptable) {
+            return new AdaptsNonAdaptables(notAdaptable);
+        }
+    }
+
+    @Test
+    void registerAdapterMethods_givenStaticAdapterAgainstNotAdaptable() {
+
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdapterMethods(AdaptsNonAdaptables.class, registry));
+    }
+
+    private static class AdaptsMismatchedSource {
+
+        @Adapts(source = TestRoot.class)
+        public static AdaptsMismatchedSource oddly(final TestTrunk source) {
+            return new AdaptsMismatchedSource();
+        }
+    }
+
+    @Test
+    void registerAdapterMethods_givenSourceMismatchOnStatic_throws() {
+
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdapterMethods(AdaptsMismatchedSource.class, registry));
+    }
+
+    private class AdaptsIllegally {
+
+        @Adapts
+        String phantom(final AdaptsIllegally source) {
+            return UNEXPECTED;
+        }
+    }
+
+    @Test
+    void registerAdapterMethods_givenDynamicAdapterNotAdaptable_throws() {
+
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdapterMethods(AdaptsIllegally.class, registry));
+    }
+
+    private class DoesNotAdapt {
+        @Adapts
+        public static void nothingForSomething(final TestRoot root) {}
+    }
+
+    @Test
+    void registerAdapterMethods_givenVoidAdapter_throws() {
+
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdapterMethods(DoesNotAdapt.class, registry));
+    }
+
+    private static class AdaptsNothing {
+        @Adapts
+        public static AdaptsNothing somethingForNothing() {
+            return new AdaptsNothing();
+        }
+    }
+
+    @Test
+    void registerAdapterMethods_givenNoSourceArgument_throws() {
+
+        assertThrows(IllegalArgumentException.class, () ->
+
+                registerAdapterMethods(AdaptsNothing.class, registry));
     }
 }

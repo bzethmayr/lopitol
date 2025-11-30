@@ -75,7 +75,7 @@ public interface Adaptable<S extends Adaptable<S>> {
 
             /**
              * {@inheritDoc}
-             * Adaptations of this kind trivially succeed in realistic cases.
+             * Adaptations of this kind trivially succeed for our context.
              */
             @Override
             public T apply(S source, Object[] none) {

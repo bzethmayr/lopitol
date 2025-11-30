@@ -3,13 +3,28 @@ package net.bzethmayr.lopitol.capabilities.adaptability.annotation;
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable;
 import net.bzethmayr.lopitol.capabilities.adaptability.Adaptable.BoundAdaptation;
 import net.bzethmayr.lopitol.capabilities.adaptability.registry.AdapterRegistry;
+import net.zethmayr.fungu.test.ExampleCheckedException;
+import net.zethmayr.fungu.test.ExampleUncheckedException;
+import net.zethmayr.fungu.throwing.SunkenException;
 import org.junit.jupiter.api.Test;
 
 import static net.bzethmayr.lopitol.capabilities.adaptability.annotation.RegistrarRegistrar.callRegistrars;
 import static net.bzethmayr.lopitol.capabilities.adaptability.annotation.RegistrarRegistrar.callStaticRegistrars;
+import static net.zethmayr.fungu.test.TestConstants.EXPECTED;
+import static net.zethmayr.fungu.test.TestHelper.invokeDefaultConstructor;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.instanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class RegistrarRegistrarTest {
+
+    @Test
+    void registrarRegistrar_whenInstantiated_throwsInstead() {
+        assertThrows(UnsupportedOperationException.class,
+
+                () -> invokeDefaultConstructor(RegistrarRegistrar.class));
+    }
 
     private static class Plain implements Adaptable<Plain> {
 
@@ -37,6 +52,16 @@ class RegistrarRegistrarTest {
         @RegistersAdaptations
         static void registeringStaticMethod(final AdapterRegistry<?> registry) {
             registry.registerAdaptation(Marked.class, Marked.class, s -> s);
+        }
+
+        @RegistersAdaptations
+        static void invalidUsageNoArguments() {
+
+        }
+
+        @RegistersAdaptations
+        static void invalidUsageMoreArguments(final AdapterRegistry<?> registry, final String foo) {
+
         }
     }
 
@@ -70,5 +95,39 @@ class RegistrarRegistrarTest {
         callRegistrars(plain, registry);
 
         verifyNoInteractions(registry);
+    }
+
+    private static class Dramatic {
+        @RegistersAdaptations
+        private static void accessGranted(final AdapterRegistry<?> registry) {
+
+        }
+    }
+
+    @Test
+    void callRegistrars_givenPrivateMethod_throwsWrapped() {
+        final AdapterRegistry<?> registry = mock();
+        assertThat(assertThrows(SunkenException.class, () ->
+
+                        callStaticRegistrars(Dramatic.class, registry)).getCause(),
+
+                instanceOf(IllegalAccessException.class));
+    }
+
+    private static class Troublesome {
+        @RegistersAdaptations
+        static void kaboom(final AdapterRegistry<?> registry) {
+            throw new ExampleUncheckedException(EXPECTED);
+        }
+    }
+
+    @Test
+    void callsRegistrars_givenRegistrarThrows_throwsWrapped() {
+        final AdapterRegistry<?> registry = mock();
+        assertThat(assertThrows(SunkenException.class, () ->
+
+                        callStaticRegistrars(Troublesome.class, registry)).getCause(),
+
+                instanceOf(ExampleUncheckedException.class));
     }
 }
