@@ -40,11 +40,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
 
     /**
      * A predicate-style guard over rebinding context,
-     * returning true on failure.
-     * <p>
-     * Note that, if {@code filter} took bi-predicates,
-     * implementations would generally have opposite the expected behavior there,
-     * and would want to be {@code negate}d.
+     * returning null on failure.
      */
     @StealMe // want to look at fork predicates
     @FunctionalInterface
@@ -106,11 +102,11 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
     /**
      * Returns a check that fails silently when the fail condition is met.
      * @param failCondition the fail condition.
-     * @return a check that short-circuits to null on failure.
+     * @return a check that returns null on failure.
      */
-    static ParameterRebinder shortCircuitCheck(final ParameterPredicate failCondition) {
+    static ParameterRebinder openCircuitCheck(final ParameterPredicate failCondition) {
         return (t, a) ->
-                failCondition.test(t, a) ? null : a;
+                failCondition.test(t, a) ? a : null;
     }
 
     /**
@@ -154,7 +150,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * @return an excess argument check.
      */
     static ParameterRebinder silenceExcessArguments() {
-        return shortCircuitCheck((t, a) -> a.length > t.length);
+        return openCircuitCheck((t, a) -> a.length <= t.length);
     }
 
     /**
@@ -182,7 +178,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * @return a type check.
      */
     static ParameterRebinder silentlyCheckTypes() {
-        return shortCircuitCheck((t, a) -> findTypeMismatch(t, a).isPresent());
+        return openCircuitCheck((t, a) -> findTypeMismatch(t, a).isEmpty());
     }
 
     /**
@@ -219,7 +215,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * @return a missing arguments check
      */
     static ParameterRebinder silenceMissingArguments() {
-        return shortCircuitCheck((t, a) -> a.length < t.length);
+        return openCircuitCheck((t, a) -> a.length >= t.length);
     }
 
     /**
@@ -259,7 +255,7 @@ public interface ParameterRebinder extends BiFunction<Class<?>[],Object[],Object
      * @return a null-rejecting rebinder
      */
     static ParameterRebinder silenceNullArguments() {
-        return shortCircuitCheck((t, a) -> findNullArgument(t, a).isPresent());
+        return openCircuitCheck((t, a) -> findNullArgument(t, a).isEmpty());
     }
 
     /**

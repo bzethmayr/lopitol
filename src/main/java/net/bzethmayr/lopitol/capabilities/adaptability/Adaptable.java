@@ -87,8 +87,8 @@ public interface Adaptable<S extends Adaptable<S>> {
     /**
      * Wraps adaptations that
      * need to declare parameters.
-     * Note that mismatch between {@code adapts} real usage and {@code parameterTypes}
-     * is likely to lead to confusing behavior, since it will confute attempts to bind parameters.
+     * Note that mismatch between {@code adapts}'s real signature and {@code parameterTypes}
+     * is likely to lead to confusing behavior, since {@code parameterTypes} is used for binding.
      * @param adapts the adapting function, taking the source and parameters.
      * @param parameterTypes parameter types
      * @return an adaptation that takes parameters.

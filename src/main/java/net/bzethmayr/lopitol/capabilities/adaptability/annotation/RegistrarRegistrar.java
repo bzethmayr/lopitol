@@ -53,7 +53,6 @@ public final class RegistrarRegistrar {
                     .filter(m -> Modifier.isStatic(m.getModifiers())),
                 registry
         );
-
     }
 
     /**
