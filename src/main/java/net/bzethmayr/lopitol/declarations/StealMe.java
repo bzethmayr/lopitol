@@ -12,5 +12,6 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  */
 @Retention(SOURCE)
 @Target({PACKAGE, TYPE, METHOD})
+@StealMe
 public @interface StealMe {
 }
