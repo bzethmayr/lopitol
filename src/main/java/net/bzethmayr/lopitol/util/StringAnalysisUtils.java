@@ -1,16 +1,7 @@
 package net.bzethmayr.lopitol.util;
 
-import net.zethmayr.fungu.Fork;
-import net.zethmayr.fungu.ForkFactory;
-import net.zethmayr.fungu.core.ExceptionFactory;
-
-import java.util.List;
-import java.util.stream.IntStream;
-
 import static java.lang.Integer.min;
-import static net.zethmayr.fungu.Fork.testingTop;
 import static net.zethmayr.fungu.core.ExceptionFactory.becauseStaticsOnly;
-import static net.zethmayr.fungu.core.ExceptionFactory.impossibleBecause;
 
 public final class StringAnalysisUtils {
     private static final String DEFAULT_UNUSED_SEPARATOR = String.copyValueOf(new char[]{7});

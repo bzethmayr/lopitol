@@ -9,6 +9,13 @@
  * provide for ad-hoc through type-parameterized and registered bolt-on usage over an injected registry.
  * Classes extending {@link net.bzethmayr.lopitol.capabilities.adaptability.extension.StaticallyRegisteringAdaptable StaticallyRegisteringAdaptable}
  * provide for usage by subclasses over a built-in registry.
+ * <p>
+ * The adaptability framework consists of three main components:
+ * <ul>
+ *   <li>{@link net.bzethmayr.lopitol.capabilities.adaptability.annotation} package - Annotations for defining adaptation capabilities and methods</li>
+ *   <li>{@link net.bzethmayr.lopitol.capabilities.adaptability.extension} package - Extension interfaces and base classes for enhancing adaptable types</li>
+ *   <li>{@link net.bzethmayr.lopitol.capabilities.adaptability.registry} package - Registry implementations for managing and resolving adaptations</li>
+ * </ul>
  */
 @StealMe
 package net.bzethmayr.lopitol.capabilities.adaptability;

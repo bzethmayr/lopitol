@@ -22,5 +22,14 @@
  *         <td>aggregates any listing capabilities of wrapped registries</td>
  *     </tr>
  * </table>
+ *
+ * The registry system is built around a layered architecture where:
+ * - {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.MappingAdapterRegistry} provides the core map-based storage mechanism
+ * - {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.LocalAdapterRegistry} and {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.ConcurrentAdapterRegistry} offer thread-safe and non-thread-safe variants
+ * - {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.RebindingAdapterRegistry} adds argument validation and transformation capabilities
+ * - {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.ResolvingAdapterRegistry} enables inheritance-aware resolution of adaptations
+ * - {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.DelegatingAdapterRegistry} allows combining multiple registries for complex lookup strategies
+ * - {@link net.bzethmayr.lopitol.capabilities.adaptability.registry.ListsAdapterRegistry} provides introspection capabilities to query what adaptations are available
+ * - The system supports composition through decorator patterns, allowing registries to be wrapped with additional functionality
  */
 package net.bzethmayr.lopitol.capabilities.adaptability.registry;
